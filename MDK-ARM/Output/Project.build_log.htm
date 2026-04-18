@@ -1,0 +1,107 @@
+<html>
+<body>
+<pre>
+<h1>µVision Build Log</h1>
+<h2>Tool Versions:</h2>
+IDE-Version: ¦ÌVision V5.36.0.0
+Copyright (C) 2021 ARM Ltd and ARM Germany GmbH. All rights reserved.
+License Information: li Admin, xfgc, LIC=SDA0P-M463N-LQ50Q-NBS9L-D2AWN-28LAJ
+ 
+Tool Versions:
+Toolchain:       MDK-ARM Plus  Version: 5.36.0.0
+Toolchain Path:  C:\Keil_v5\ARM\ARMCC\Bin
+C Compiler:      Armcc.exe V5.06 update 7 (build 960)
+Assembler:       Armasm.exe V5.06 update 7 (build 960)
+Linker/Locator:  ArmLink.exe V5.06 update 7 (build 960)
+Library Manager: ArmAr.exe V5.06 update 7 (build 960)
+Hex Converter:   FromElf.exe V5.06 update 7 (build 960)
+CPU DLL:         SARMCM3.DLL V5.36.0.0
+Dialog DLL:      DCM.DLL V1.17.3.0
+Target DLL:      Segger\JL2CM3.dll V2.99.40.0
+Dialog DLL:      TCM.DLL V1.53.0.0
+ 
+<h2>Project:</h2>
+C:\Users\Jjinh\Desktop\tft-v4.0-py32--20260405 (2)\tft-v4.0-py32--20260405\MDK-ARM\Project.uvprojx
+Project File Date:  04/14/2026
+
+<h2>Output:</h2>
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'C:\Keil_v5\ARM\ARMCC\Bin'
+Build target 'Project'
+compiling gpio.c...
+compiling ui_wifi_screen.c...
+compiling usr_main.c...
+..\usr\src\usr_main.c(216): warning:  #188-D: enumerated type mixed with another type
+  ui_screen_id_t gPageOld = 0 ;
+..\usr\src\usr_main.c: 1 warning, 0 errors
+compiling ui_main_screen.c...
+compiling py32f403_hal_msp.c...
+compiling py32f403_it.c...
+compiling usart.c...
+compiling dma.c...
+compiling ui_main_list.c...
+compiling ui_password.c...
+..\usr\src\ui_password.c(60): warning:  #767-D: conversion from pointer to smaller integer
+                  ui_screen_id_t screen_id = (ui_screen_id_t)ui_get_screen_param(UI_SCREEN_PASSWORD);
+..\usr\src\ui_password.c: 1 warning, 0 errors
+compiling main.c...
+compiling ui_setting_list.c...
+compiling ui_extended_list.c...
+compiling multi_timer.c...
+compiling key_handle.c...
+compiling ui_data_logging_list.c...
+compiling ui_select_unit.c...
+compiling ui_point_cali_list.c...
+compiling ui_language_select.c...
+compiling st7735s.c...
+compiling ui_point_cali.c...
+compiling ui_factory_cali.c...
+compiling uart_handle.c...
+..\usr\src\uart_handle.c(582): warning:  #188-D: enumerated type mixed with another type
+          set_clock_direction(atoi(argv[1]));
+..\usr\src\uart_handle.c(602): warning:  #223-D: function "set_wifi_status_client_connected" declared implicitly
+              set_wifi_status_client_connected();
+..\usr\src\uart_handle.c(604): warning:  #223-D: function "set_wifi_status_client_disconnected" declared implicitly
+              set_wifi_status_client_disconnected();
+..\usr\src\uart_handle.c: 3 warnings, 0 errors
+compiling ui_core.c...
+..\usr\src\ui_core.c(66): warning:  #188-D: enumerated type mixed with another type
+      ui_add_control(screen_id, ctrl);
+..\usr\src\ui_core.c(614): warning:  #188-D: enumerated type mixed with another type
+      ui_add_control(screen, &shape->base);
+..\usr\src\ui_core.c(643): warning:  #188-D: enumerated type mixed with another type
+      ui_add_control(screen, &line->base);
+..\usr\src\ui_core.c: 3 warnings, 0 errors
+compiling flash_wear_leveling.c...
+compiling wifi.c...
+compiling printf_redirect.c...
+compiling sta_connected.c...
+linking...
+Program Size: Code=32480 RO-data=12744 RW-data=1464 ZI-data=10520  
+FromELF: creating hex file...
+".\Output\Project.axf" - 0 Error(s), 8 Warning(s).
+
+<h2>Software Packages used:</h2>
+
+Package Vendor: ARM
+                http://www.keil.com/pack/ARM.CMSIS.5.8.0.pack
+                ARM.CMSIS.5.8.0
+                CMSIS (Common Microcontroller Software Interface Standard)
+   * Component: CORE Version: 5.5.0
+
+Package Vendor: Puya
+                https://www.puyasemi.com/uploadfiles/Puya.PY32F4xx_DFP.1.0.2.pack
+                Puya.PY32F4xx_DFP.1.0.2
+                Puya PY32F4 Series Device Support
+
+<h2>Collection of Component include folders:</h2>
+  .\RTE\_Project
+  C:\Users\Jjinh\AppData\Local\Arm\Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include
+  C:\Users\Jjinh\AppData\Local\Arm\Packs\Puya\PY32F4xx_DFP\1.0.2\Drivers\CMSIS\Device\PUYA\PY32F4xx\Include
+
+<h2>Collection of Component Files used:</h2>
+
+   * Component: ARM::CMSIS:CORE:5.5.0
+Build Time Elapsed:  00:00:11
+</pre>
+</body>
+</html>

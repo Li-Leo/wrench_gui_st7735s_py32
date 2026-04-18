@@ -1,0 +1,47 @@
+# dot files
+
+
+# project out - compiled files
+*.o
+*.d
+*.crf
+*.log
+*.axf
+*.obj
+*.lib
+*.a
+
+# build outputs
+*.sim
+*.rsp
+*.ninja_log
+*.ninja_deps
+*.out
+*.bin
+*.hex
+*.elf
+
+# IDE generated directories (any level)
+settings/
+BrowseInfo/
+Exe/
+List/
+Obj/
+DebugConfig/
+RTE/
+
+# IDE generated files
+*.pbi
+*.xcl
+*.db
+*.bak
+*.tmp
+
+# Images (if build generated)
+*.bmp
+
+
+# eide template
+*.ept
+*.eide-template
+EWARM/wrench_gui/.wrench_gui_build_cache

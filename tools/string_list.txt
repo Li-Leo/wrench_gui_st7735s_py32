@@ -1,0 +1,130 @@
+# width, height, font name, style  LXGW,dengxian,Inconsolata
+# ';' start of one kind of font definition, '$$' end of definition
+
+# ;0,16,dengxian,regular
+# 密码
+# 返回
+# $$
+
+# ;0,20,dengxian,bold
+# 1234567890
+# $$
+
+# ;0,22,dengxian,regular
+# 统计
+# 信息
+# 确认
+# $$
+
+# ;0,18,LXGW,regular
+# 
+# hello world
+# $$
+
+# ;0,12,Inconsolata,regular
+# 0123456789
+# abcdefghijklmnopqrstuvwxyz
+# ABCDEFGHIJKLMNOPQRSTUVWXYZ
+# !"#$%&\' ()*+,-./:;<=>?[\]_
+# ✓×
+# $$
+
+# ;0,16,Inconsolata,regular
+# abcdefghijklmnopqrstuvwxyz
+# ABCDEFGHIJKLMNOPQRSTUVWXYZ
+# $$
+
+# ;0,16,Inconsolata,bold
+# 012345678 :,-9
+# abcdefghijklmnopqrstuvwxyz
+# ABCDEFGHIJKLMNOPQRSTUVWXYZ
+# ✓×
+# Low.Lim.
+# Upp.Lim
+# Norm
+# FLANGE
+# $$
+
+# ;0,20,Inconsolata,bold
+# 012345678 :,-9*
+# abcdefghijklmnopqrstuvwxyz
+# ABCDEFGHIJKLMNOPQRSTUVWXYZ
+# Low.Lim.
+# Upp.Lim
+# Norm
+# FLANGE
+# Clockwise
+# AntiClockwise
+# Nm
+# $$
+
+;0,20,songti,regular
+√Angle
+√Limits
+√Bolt Counter
+√Adjustment Lock
+√Torquesensor
+×Angle
+×Limits
+×Bolt Counter
+×Adjust Lock
+×Torquesensor
+√Nm
+√ft/lbs
+√100 Steps
+×Nm
+×ft/lbs
+×100 Steps
+012345678 :,-9*/
+abcdefghijklmnopqrstuvwxyz
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+Low.Lim.
+Upp.Lim
+Norm
+FLANGE
+Clockwise
+AntiClockwise
+Nm
+顺时针
+逆时针
+预设
+统计
+信息
+诊断
+密码
+扩展
+返回
+查看
+日志
+选择
+日志
+日期/时间
+程序
+选择
+设置
+解锁
+锁定
+点校准
+实际力矩
+角度
+限制
+螺栓
+调整锁定
+扭矩传感器
+单位
+点校准
+语言
+中文
+英语
+返回
+工厂校准
+运行
+$$
+
+;0,45,Inconsolata,bold
+012345678 9
+$$
+
+;0,30,Inconsolata,bold
+012345678 9
+$$
