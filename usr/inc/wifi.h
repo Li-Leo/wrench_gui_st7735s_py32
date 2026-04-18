@@ -13,7 +13,6 @@ uint16_t wifi_i16_ring_buffer_write(const int16_t *data, uint16_t len);
 uint16_t wifi_i16_ring_buffer_read(int16_t *data, uint16_t len);
 uint16_t wifi_i16_ring_buffer_get_used(void);
 uint16_t wifi_i16_ring_buffer_get_free(void);
-void wifi_i16_ring_buffer_clear(void);
 void wifi_i16_ring_buffer_reset(void);
 HAL_StatusTypeDef wifi_i16_ring_buffer_send_pending_uart3(void);
 
