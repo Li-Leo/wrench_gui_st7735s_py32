@@ -135,7 +135,7 @@ void timer_wifi_init_callback(multi_timer_t *timer, void *user_data)
         uint16_t cmd_len = strlen((const char *)cmd);
         HAL_UART_Transmit_DMA(&huart3, (uint8_t *)cmd, cmd_len);
         init_step++;
-        multi_timer_start_once(&timer_tx_wifi_init, 1000, timer_wifi_init_callback, NULL);
+        multi_timer_start_once(&timer_tx_wifi_init, 100, timer_wifi_init_callback, NULL);
     } else {
         // Initialization complete
         init_step = 0; // Reset for potential future use

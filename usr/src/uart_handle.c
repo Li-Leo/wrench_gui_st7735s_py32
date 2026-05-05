@@ -177,38 +177,52 @@ void shell_input_char(shell_context_t* shell, char c)
     }
 }
 
-static bool process_trdts_message(const char* message, char* command_out, size_t command_size)
+static void reset_message_buffer(message_buffer_t *msg)
 {
-    if (!message || !command_out || command_size == 0) return false;
-    
-    // Check for TRDTS header
+    if (msg == NULL) return;
+
+    msg->state = STATE_WAIT_HEADER;
+    msg->pos = 0;
+    msg->type = MSG_TYPE_NONE;
+    msg->buffer[0] = '\0';
+}
+
+static bool process_trdts_message(const char* message, uint16_t message_len, char* command_out, size_t command_size)
+{
+    uint16_t i = 0U;
+    uint16_t content_end = 0U;
+    uint16_t cmd_start = 0U;
+    uint16_t cmd_len = 0U;
+
+    if (!message || !command_out || command_size == 0U) return false;
+    if (message_len < 10U) return false;
+
+    // Must be "+TRDTS:...<cmd>\r\n"
     if (strncmp(message, "+TRDTS:", 7) != 0) return false;
+    if (!(message[message_len - 2U] == '\r' && message[message_len - 1U] == '\n')) return false;
 
-    // Find the last comma
-    char* last_comma = strrchr(message, ',');
-    if (!last_comma) return false;
+    content_end = (uint16_t)(message_len - 2U); // exclude "\r\n"
 
-    // Skip the comma
-    last_comma++;
-    
-    // Find the end of the command (before \r\n)
-    char* cmd_end = strstr(last_comma, "\r\n");
-    if (!cmd_end) return false;
+    // Find last comma before "\r\n"
+    for (i = content_end; i > 7U; i--) {
+        if (message[i - 1U] == ',') {
+            cmd_start = i;
+            break;
+        }
+    }
+    if (cmd_start == 0U) return false;
 
-    // Calculate command length
-    size_t len = cmd_end - last_comma;
-    if (len == 0 || len >= command_size) return false;
-    
-    // Copy the command without \r\n
-    strncpy(command_out, last_comma, len);
-    command_out[len] = '\0';
+    cmd_len = (uint16_t)(content_end - cmd_start);
+    if (cmd_len == 0U || cmd_len >= command_size) return false;
 
-    // Remove any trailing whitespace
-    while (len > 0 && isspace((unsigned char)command_out[len - 1])) {
-        command_out[--len] = '\0';
+    memcpy(command_out, &message[cmd_start], cmd_len);
+    command_out[cmd_len] = '\0';
+
+    while (cmd_len > 0U && isspace((unsigned char)command_out[cmd_len - 1U])) {
+        command_out[--cmd_len] = '\0';
     }
 
-    return len > 0;  // Return true only if we have a non-empty command
+    return (cmd_len > 0U);
 }
 
 /**
@@ -231,10 +245,20 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
 {
     char command_buffer[MAX_CMD_LEN];
     int comma_count = 0;
+    if (msg == NULL) return;
+
+    // Strong overflow guard: reset parser state when frame exceeds buffer
+    if (msg->pos >= MSG_BUFFER_SIZE - 1U) {
+        reset_message_buffer(msg);
+    }
+
     // Save character to buffer and ensure null termination
-    if (msg->pos < MSG_BUFFER_SIZE - 1) {
+    if (msg->pos < MSG_BUFFER_SIZE - 1U) {
         msg->buffer[msg->pos++] = ch;
         msg->buffer[msg->pos] = '\0';
+    } else {
+        reset_message_buffer(msg);
+        return;
     }
 
     // State machine processing
@@ -248,32 +272,33 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
                     msg->buffer[msg->pos-1] == '+') {
                     // Header found, transition to type checking
                     msg->state = STATE_CHECK_TYPE;
+                    msg->type = MSG_TYPE_NONE;
 
                     // Reset buffer to start with '+', discarding previous content
                     msg->buffer[0] = '+';
                     msg->pos = 1;
+                    msg->buffer[1] = '\0';
                 }
             }
             break;
             
         case STATE_CHECK_TYPE:
-            // Check for message type patterns
-            if (strstr(msg->buffer, TRDTS_PATTERN) != NULL) {
-                // TRDTS message detected
+            // Parse type using prefix checks (lighter and deterministic)
+            if (msg->pos >= 6U && strncmp(msg->buffer, "+TRDTS", 6) == 0) {
                 msg->type = MSG_TYPE_TRDTS;
                 msg->state = STATE_WAIT_COLON;
-            } else if (strstr(msg->buffer, STA_CONNECTED_PATTERN) != NULL) {
+            }
+            else if (strstr(msg->buffer, STA_CONNECTED_PATTERN) != NULL) {
                 // STA_CONNECTED message detected
                 msg->type = MSG_TYPE_STA_CONNECTED;
                 msg->state = STATE_WAIT_COLON;
             } else if (strstr(msg->buffer, STA_DISCONNECTED_PATTERN) != NULL) {
-                // STA_CONNECTED message detected
-                msg->type = MSG_TYPE_STA_CONNECTED;
+                // STA_DISCONNECTED message detected
+                msg->type = MSG_TYPE_STA_DISCONNECTED;
                 msg->state = STATE_WAIT_COLON;
-            } else if (msg->pos > 20) {
-                // Buffer too long without finding valid type, reset
-                msg->state = STATE_WAIT_HEADER;
-                msg->pos = 0;
+            }
+            else if (msg->pos > 20U) {
+                reset_message_buffer(msg);
             }
             break;
             
@@ -284,8 +309,7 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
                 msg->state = STATE_CONTENT;
             } else {
                 // Invalid format, reset state machine
-                msg->state = STATE_WAIT_HEADER;
-                msg->pos = 0;
+                reset_message_buffer(msg);
             }
             break;
             
@@ -294,19 +318,20 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
             switch (msg->type) {
                 case MSG_TYPE_TRDTS:
                     // TRDTS messages end with \r\n
-                    if (ch == '\n' && msg->pos >= 2 && msg->buffer[msg->pos - 2] == '\r') {
+                    if (ch == '\n' && msg->pos >= 2U && msg->buffer[msg->pos - 2U] == '\r') {
                         // Ensure buffer is null-terminated
                         msg->buffer[msg->pos] = '\0';
 
                         // Extract and execute the command from TRDTS message
-                        if (process_trdts_message(msg->buffer, command_buffer, sizeof(command_buffer))) {
-                            cmd_result_t result = shell_execute(shell, command_buffer);
+                        if (process_trdts_message(msg->buffer, msg->pos, command_buffer, sizeof(command_buffer))) {
+                            (void)shell_execute(shell, command_buffer);
                         }
                         
                         // Reset state machine for next message
-                        msg->state = STATE_WAIT_HEADER;
-                        msg->pos = 0;
-                        msg->type = MSG_TYPE_NONE;
+                        reset_message_buffer(msg);
+                    } else if (msg->pos >= MSG_BUFFER_SIZE - 2U) {
+                        // Prevent parser lockup on incomplete/invalid long frames
+                        reset_message_buffer(msg);
                     }
                     break;
                     
@@ -355,9 +380,7 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
                                     }
                                     
                                     // Reset state
-                                    msg->state = STATE_WAIT_HEADER;
-                                    msg->pos = 0;
-                                    msg->type = MSG_TYPE_NONE;
+                                    reset_message_buffer(msg);
                                 }
                             }
                         }
@@ -365,9 +388,7 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
                     
                     if (msg->pos >= MSG_BUFFER_SIZE - 2) {  // Use defined constant instead of sizeof
                         printf("STA_CONNECTED message too long, discarding\n");
-                        msg->state = STATE_WAIT_HEADER;
-                        msg->pos = 0;
-                        msg->type = MSG_TYPE_NONE;
+                        reset_message_buffer(msg);
                     }
                     break;
                     
@@ -375,9 +396,7 @@ static void process_message_char(message_buffer_t *msg, char ch, shell_context_t
                     // set_wifi_status_client_disconnected();
                     // printf(" STA_DISCONNECTED message: %s\n", msg->buffer);
                     // Reset state machine for next message
-                    msg->state = STATE_WAIT_HEADER;
-                    msg->pos = 0;
-                    msg->type = MSG_TYPE_NONE;
+                    reset_message_buffer(msg);
                     break;
 
                 default:
@@ -399,16 +418,16 @@ void shell_process(shell_context_t* shell)
         }
             
         // Normal shell processing
-        shell_input_char(shell, ch);
-        if (shell->cmd_ready) {
-            // Execute command
-            cmd_result_t result = shell_execute(shell, shell->input_buffer);
+        // shell_input_char(shell, ch);
+        // if (shell->cmd_ready) {
+        //     // Execute command
+        //     cmd_result_t result = shell_execute(shell, shell->input_buffer);
             
-            // Reset input buffer and state
-            memset(shell->input_buffer, 0, sizeof(shell->input_buffer));
-            shell->input_pos = 0;
-            shell->cmd_ready = false;
-        }
+        //     // Reset input buffer and state
+        //     memset(shell->input_buffer, 0, sizeof(shell->input_buffer));
+        //     shell->input_pos = 0;
+        //     shell->cmd_ready = false;
+        // }
     }
 }
 
@@ -515,10 +534,12 @@ cmd_result_t cmd_ip(int argc, char* argv[])
 }
 
 cmd_result_t cmd_exit(int argc, char* argv[]) {
+    printf("exit\n");
     return CMD_OK;
 }
 
 cmd_result_t cmd_echo(int argc, char* argv[]) {
+    printf("echo: %s\n", argv[1]);
     return CMD_OK;
 }
 
@@ -531,6 +552,28 @@ cmd_result_t cmd_version(int argc, char* argv[]) {
     return CMD_OK;
 }
 cmd_result_t cmd_read(int argc, char* argv[]) {
+    int16_t test_data[] = {0x4142, 0x4344, 0x4546, 0x4748, 0x494a, 0x494b, 0x494c, 0x494d, 0x494e, 0x494f};
+    uint16_t test_len = (uint16_t)(sizeof(test_data) / sizeof(test_data[0]));
+    uint16_t written = 0U;
+    HAL_StatusTypeDef tx_ret = HAL_ERROR;
+
+    (void)argc;
+    (void)argv;
+
+    written = wifi_i16_ring_buffer_write(test_data, test_len);
+    tx_ret = wifi_i16_ring_buffer_send_pending_uart3();
+
+    // printf("cmd_read: write=%u/%u, used=%u, free=%u, tx=%d\n",
+    //        written,
+    //        test_len,
+    //        wifi_i16_ring_buffer_get_used(),
+    //        wifi_i16_ring_buffer_get_free(),
+    //        tx_ret);
+
+    if ((written == 0U) || (tx_ret != HAL_OK)) {
+        return CMD_ERROR_SHELL;
+    }
+
     return CMD_OK;
 }
 
