@@ -223,7 +223,7 @@ void SendUart1( void ){
    
     extern uint16_t gSetTorqueAdc[28];
     extern uint16_t CalibrTorqueValue[28];
-    tx1Temp[0]= 0xAA;//֡ͷ
+    tx1Temp[0]= 0xAA;//??
     tx1Temp[1]= 0x55;
     
     if( gPageOld != current_screen){
@@ -237,8 +237,8 @@ void SendUart1( void ){
         gTx1SendStep ++; tx1TemplLen= 14;
         tx1Temp[3]= tx1TemplLen*2;//ID
         for (t_cnt = 0; t_cnt < tx1TemplLen; t_cnt++) {
-            tx1Temp[t_cnt*2 + 4] = (gSetTorqueAdc[t_cnt] >> 8 );  //��
-            tx1Temp[t_cnt*2 + 5] = gSetTorqueAdc[t_cnt] ;  //��
+            tx1Temp[t_cnt*2 + 4] = (gSetTorqueAdc[t_cnt] >> 8 );  //??
+            tx1Temp[t_cnt*2 + 5] = gSetTorqueAdc[t_cnt] ;  //??
         }
         crc16_temp = crc16(&tx1Temp[4],(tx1TemplLen*2));
         tx1Temp[4 + (tx1TemplLen*2)]=crc16_temp>>8;
@@ -249,8 +249,8 @@ void SendUart1( void ){
         gTx1SendStep ++; tx1TemplLen= 14;
         tx1Temp[3]= tx1TemplLen*2;//ID
         for (t_cnt = 0; t_cnt < tx1TemplLen; t_cnt++) {
-            tx1Temp[t_cnt*2 + 4] = (gSetTorqueAdc[(t_cnt+14)] >> 8 );  //��
-            tx1Temp[t_cnt*2 + 5] = gSetTorqueAdc[(t_cnt+14)] ;  //��             //��
+            tx1Temp[t_cnt*2 + 4] = (gSetTorqueAdc[(t_cnt+14)] >> 8 );  //??
+            tx1Temp[t_cnt*2 + 5] = gSetTorqueAdc[(t_cnt+14)] ;  //??             //??
         }
         crc16_temp = crc16(&tx1Temp[4],(tx1TemplLen*2));
         tx1Temp[4 + (tx1TemplLen*2)]=crc16_temp>>8;
@@ -261,8 +261,8 @@ void SendUart1( void ){
         gTx1SendStep ++; tx1TemplLen= 14;
         tx1Temp[3]= tx1TemplLen*2;//ID
         for (t_cnt = 0; t_cnt < tx1TemplLen; t_cnt++) {
-            tx1Temp[t_cnt*2 + 4] = (CalibrTorqueValue[t_cnt] >> 8 );  //��
-            tx1Temp[t_cnt*2 + 5] = CalibrTorqueValue[t_cnt] ;  //��
+            tx1Temp[t_cnt*2 + 4] = (CalibrTorqueValue[t_cnt] >> 8 );  //??
+            tx1Temp[t_cnt*2 + 5] = CalibrTorqueValue[t_cnt] ;  //??
         }
         crc16_temp = crc16(&tx1Temp[4],(tx1TemplLen*2));
         tx1Temp[4 + (tx1TemplLen*2)]=crc16_temp>>8;
@@ -273,8 +273,8 @@ void SendUart1( void ){
         gTx1SendStep ++; tx1TemplLen= 14;
         tx1Temp[3]= tx1TemplLen*2;//ID
         for (t_cnt = 0; t_cnt < tx1TemplLen; t_cnt++) {
-            tx1Temp[t_cnt*2 + 4] = (CalibrTorqueValue[(t_cnt+14)] >> 8 );  //��
-            tx1Temp[t_cnt*2 + 5] = CalibrTorqueValue[(t_cnt+14)] ;  //��             //��
+            tx1Temp[t_cnt*2 + 4] = (CalibrTorqueValue[(t_cnt+14)] >> 8 );  //??
+            tx1Temp[t_cnt*2 + 5] = CalibrTorqueValue[(t_cnt+14)] ;  //??             //??
         }
         crc16_temp = crc16(&tx1Temp[4],(tx1TemplLen*2));
         tx1Temp[4 + (tx1TemplLen*2)]=crc16_temp>>8;
@@ -284,12 +284,12 @@ void SendUart1( void ){
     else {                        tx1Temp[2]= 0x05;  //usr_config
         gTx1SendStep ++;
         t_cnt = 0;
-        tx1Temp[t_cnt + 4] = (usr_config.Torque_value >> 8 );   t_cnt++; //��
-        tx1Temp[t_cnt + 4] = usr_config.Torque_value ;          t_cnt++; //��
-        tx1Temp[t_cnt + 4] = (usr_config.angle_value >> 8 );    t_cnt++; //��
-        tx1Temp[t_cnt + 4] = usr_config.angle_value ;           t_cnt++; //��
-        tx1Temp[t_cnt + 4] = ((uint16_t)GJIANSUBI >> 8 );       t_cnt++; //��
-        tx1Temp[t_cnt + 4] = (uint16_t)GJIANSUBI ;              t_cnt++; //��
+        tx1Temp[t_cnt + 4] = (usr_config.Torque_value >> 8 );   t_cnt++; //??
+        tx1Temp[t_cnt + 4] = usr_config.Torque_value ;          t_cnt++; //??
+        tx1Temp[t_cnt + 4] = (usr_config.angle_value >> 8 );    t_cnt++; //??
+        tx1Temp[t_cnt + 4] = usr_config.angle_value ;           t_cnt++; //??
+        tx1Temp[t_cnt + 4] = ((uint16_t)GJIANSUBI >> 8 );       t_cnt++; //??
+        tx1Temp[t_cnt + 4] = (uint16_t)GJIANSUBI ;              t_cnt++; //??
         tx1Temp[t_cnt + 4] = current_screen ;                   t_cnt++; //
         tx1Temp[t_cnt + 4] = 0 ;
         if(usr_config.settings_flags.angle_enabled){
@@ -307,7 +307,7 @@ void SendUart1( void ){
         if(usr_config.settings_flags.torsensor_enabled){
             tx1Temp[t_cnt + 4] |= 1<<4;
         }
-        t_cnt++; //��
+        t_cnt++; //??
         tx1Temp[3]= t_cnt;//ID
         crc16_temp = crc16(&tx1Temp[4], tx1Temp[3] );
         tx1Temp[4 + tx1Temp[3]]=crc16_temp>>8;

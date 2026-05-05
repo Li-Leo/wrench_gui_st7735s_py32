@@ -1183,9 +1183,6 @@
             <name>$PROJ_DIR$\..\usr\src\flash_wear_leveling.c</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\usr\src\flash_wear_leveling_example.c</name>
-        </file>
-        <file>
             <name>$PROJ_DIR$\..\usr\src\font_data.c</name>
         </file>
         <file>
