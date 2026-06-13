@@ -9,6 +9,8 @@ extern multi_timer_t timer_tx_wifi_init;
 
 // Function prototypes
 void timer_wifi_init_callback(multi_timer_t *timer, void *user_data);
+void wifi_set_server_endpoint(const char *ip, uint16_t port);
+HAL_StatusTypeDef wifi_tcp_disconnect(void);
 uint16_t wifi_i16_ring_buffer_write(const int16_t *data, uint16_t len);
 uint16_t wifi_i16_ring_buffer_read(int16_t *data, uint16_t len);
 uint16_t wifi_i16_ring_buffer_get_used(void);

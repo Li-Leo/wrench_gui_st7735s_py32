@@ -440,6 +440,7 @@ wl_status_t wl_compact_data(void)
     uint8_t data_buffer[WL_MAX_DATA_SIZE];
     uint16_t dst_page = 0;
     uint16_t records_moved = 0;
+    uint8_t used_dest_sectors[WL_SECTOR_COUNT];
     
     /* Step 1: Build a map of ALL latest records BEFORE any sector modification */
     typedef struct {
@@ -447,10 +448,25 @@ wl_status_t wl_compact_data(void)
         uint32_t address;
         uint32_t sequence;
         uint8_t valid;
+        uint8_t copied;
     } latest_record_t;
+
+    typedef struct {
+        uint32_t address;
+        wl_record_header_t header;
+        uint8_t data[WL_MAX_DATA_SIZE];
+        uint8_t valid;
+    } backup_record_t;
     
     latest_record_t latest_records[128]; // Support up to 128 unique IDs
+    backup_record_t backup_records[WL_PAGES_PER_SECTOR];
     uint16_t record_count = 0;
+    uint16_t backup_count = 0;
+    uint16_t current_dst_sector = oldest_sector;
+
+    memset(latest_records, 0, sizeof(latest_records));
+    memset(backup_records, 0, sizeof(backup_records));
+    memset(used_dest_sectors, 0, sizeof(used_dest_sectors));
     
     /* Scan ALL sectors to find latest version of each ID */
     for (uint16_t sector = 0; sector < WL_SECTOR_COUNT; sector++) {
@@ -488,11 +504,59 @@ wl_status_t wl_compact_data(void)
                 latest_records[record_count].address = src_addr;
                 latest_records[record_count].sequence = header.sequence;
                 latest_records[record_count].valid = 1;
+                latest_records[record_count].copied = 0;
                 record_count++;
             }
             
             src_addr += WL_PAGE_SIZE;
         }
+    }
+
+    if (record_count == 0) {
+        if (wl_erase_sector(oldest_sector) != wl_ok) {
+            return wl_error;
+        }
+        wl_info.current_sector = oldest_sector;
+        wl_info.next_page = 0;
+        return wl_ok;
+    }
+
+    /* Back up latest records that live in the first sector selected for erase. */
+    for (uint16_t i = 0; i < record_count; i++) {
+        uint32_t record_sector;
+
+        if (!latest_records[i].valid) {
+            continue;
+        }
+
+        record_sector = (latest_records[i].address - WL_START_ADDRESS) / WL_SECTOR_SIZE;
+        if (record_sector != oldest_sector) {
+            continue;
+        }
+
+        if (backup_count >= WL_PAGES_PER_SECTOR) {
+            return wl_full;
+        }
+
+        if (wl_flash_read(latest_records[i].address,
+                          (uint8_t*)&backup_records[backup_count].header,
+                          WL_RECORD_HEADER_SIZE) != HAL_OK) {
+            return wl_error;
+        }
+
+        if (backup_records[backup_count].header.size > WL_MAX_DATA_SIZE) {
+            return wl_error;
+        }
+
+        if (wl_flash_read(latest_records[i].address + WL_RECORD_HEADER_SIZE,
+                          backup_records[backup_count].data,
+                          backup_records[backup_count].header.size) != HAL_OK) {
+            return wl_error;
+        }
+
+        backup_records[backup_count].address = latest_records[i].address;
+        backup_records[backup_count].valid = 1;
+        backup_count++;
     }
     
     /* Step 2: Erase the oldest sector */
@@ -501,60 +565,108 @@ wl_status_t wl_compact_data(void)
     }
     
     dst_addr = WL_START_ADDRESS + (oldest_sector * WL_SECTOR_SIZE);
+    used_dest_sectors[oldest_sector] = 1;
     
-    /* Step 3: Copy all latest records from our pre-built map */
+    /* Step 3: Copy all latest records from our pre-built map.
+       Records from an erased source sector are restored from the RAM backup. */
     for (uint16_t i = 0; i < record_count; i++) {
         if (!latest_records[i].valid) continue;
         
-        /* Skip if the record was in the sector we just erased */
-        uint32_t record_sector = (latest_records[i].address - WL_START_ADDRESS) / WL_SECTOR_SIZE;
-        if (record_sector == oldest_sector) {
-            continue; /* This record was erased, skip it */
-        }
-        
         /* Check if we have space in current erased sector */
         if (dst_page >= WL_PAGES_PER_SECTOR) {
-            /* Current sector is full, need to erase another one */
-            uint16_t next_oldest = wl_find_oldest_sector();
-            if (next_oldest == oldest_sector) {
-                /* No more sectors can be erased, stop compaction */
-                break;
+            uint16_t next_sector = WL_SECTOR_COUNT;
+
+            /* Pick a sector that does not contain any remaining latest record.
+               If none exists, stop without erasing live data. */
+            for (uint16_t sector = 0; sector < WL_SECTOR_COUNT; sector++) {
+                uint8_t sector_safe_to_erase = 1;
+
+                if (used_dest_sectors[sector]) {
+                    continue;
+                }
+
+                for (uint16_t j = i; j < record_count; j++) {
+                    uint32_t remaining_sector;
+
+                    if (!latest_records[j].valid || latest_records[j].copied) {
+                        continue;
+                    }
+
+                    remaining_sector = (latest_records[j].address - WL_START_ADDRESS) / WL_SECTOR_SIZE;
+                    if (remaining_sector == sector) {
+                        sector_safe_to_erase = 0;
+                        break;
+                    }
+                }
+
+                if (sector_safe_to_erase) {
+                    next_sector = sector;
+                    break;
+                }
             }
             
-            if (wl_erase_sector(next_oldest) != wl_ok) {
-                break;
+            if (next_sector >= WL_SECTOR_COUNT) {
+                return wl_full;
+            }
+
+            if (wl_erase_sector(next_sector) != wl_ok) {
+                return wl_error;
             }
             
             /* Switch to new erased sector */
-            oldest_sector = next_oldest;
-            dst_addr = WL_START_ADDRESS + (oldest_sector * WL_SECTOR_SIZE);
+            current_dst_sector = next_sector;
+            dst_addr = WL_START_ADDRESS + (current_dst_sector * WL_SECTOR_SIZE);
             dst_page = 0;
+            used_dest_sectors[current_dst_sector] = 1;
         }
         
-        /* Read the record header and data */
-        if (wl_flash_read(latest_records[i].address, (uint8_t*)&header, WL_RECORD_HEADER_SIZE) != HAL_OK) {
-            continue;
-        }
-        
-        /* Read original data */
-        if (wl_flash_read(latest_records[i].address + WL_RECORD_HEADER_SIZE, data_buffer, header.size) == HAL_OK) {
+        {
+            uint8_t read_from_backup = 0;
+
+            for (uint16_t backup_idx = 0; backup_idx < backup_count; backup_idx++) {
+                if (backup_records[backup_idx].valid &&
+                    backup_records[backup_idx].address == latest_records[i].address) {
+                    memcpy(&header, &backup_records[backup_idx].header, WL_RECORD_HEADER_SIZE);
+                    memcpy(data_buffer, backup_records[backup_idx].data, header.size);
+                    read_from_backup = 1;
+                    break;
+                }
+            }
+
+            if (!read_from_backup) {
+                if (wl_flash_read(latest_records[i].address, (uint8_t*)&header, WL_RECORD_HEADER_SIZE) != HAL_OK) {
+                    return wl_error;
+                }
+
+                if (header.size > WL_MAX_DATA_SIZE) {
+                    return wl_error;
+                }
+
+                if (wl_flash_read(latest_records[i].address + WL_RECORD_HEADER_SIZE, data_buffer, header.size) != HAL_OK) {
+                    return wl_error;
+                }
+            }
+
             /* Prepare new page with updated sequence */
             memset(page_buffer, 0xFF, WL_PAGE_SIZE);
             header.sequence = ++wl_info.sequence_counter;
             memcpy(page_buffer, &header, WL_RECORD_HEADER_SIZE);
             memcpy(page_buffer + WL_RECORD_HEADER_SIZE, data_buffer, header.size);
-            
+
             /* Write to new location */
             uint32_t write_addr = dst_addr + (dst_page * WL_PAGE_SIZE);
-            if (wl_flash_write(write_addr, page_buffer, WL_PAGE_SIZE) == HAL_OK) {
-                dst_page++;
-                records_moved++;
+            if (wl_flash_write(write_addr, page_buffer, WL_PAGE_SIZE) != HAL_OK) {
+                return wl_error;
             }
+
+            latest_records[i].copied = 1;
+            dst_page++;
+            records_moved++;
         }
     }
     
     /* Update current sector info */
-    wl_info.current_sector = oldest_sector;
+    wl_info.current_sector = current_dst_sector;
     wl_info.next_page = dst_page;
     
     return wl_ok;

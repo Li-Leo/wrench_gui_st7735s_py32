@@ -17,6 +17,9 @@ typedef struct {
 } wifi_i16_ring_buffer_t;
 
 static wifi_i16_ring_buffer_t g_wifi_i16_ring_buffer = {0};
+static char g_wifi_server_ip[20] = "192.168.001.001";
+static uint16_t g_wifi_server_port = 2345;
+static char g_wifi_cipserver_cmd[40];
 
 // Structure to store parsed data
 typedef struct {
@@ -34,6 +37,23 @@ const uint8_t *wifi_init_list[] = {
 };
 
 multi_timer_t timer_tx_wifi_init;
+
+void wifi_set_server_endpoint(const char *ip, uint16_t port)
+{
+    if (ip != NULL) {
+        strncpy(g_wifi_server_ip, ip, sizeof(g_wifi_server_ip) - 1);
+        g_wifi_server_ip[sizeof(g_wifi_server_ip) - 1] = '\0';
+    }
+
+    g_wifi_server_port = port;
+}
+
+HAL_StatusTypeDef wifi_tcp_disconnect(void)
+{
+    static const uint8_t cmd[] = "AT+CIPSERVER=0\r\n";
+
+    return HAL_UART_Transmit_DMA(&huart3, (uint8_t *)cmd, (uint16_t)(sizeof(cmd) - 1U));
+}
 
 uint16_t wifi_i16_ring_buffer_write(const int16_t *data, uint16_t len)
 {
@@ -132,6 +152,11 @@ void timer_wifi_init_callback(multi_timer_t *timer, void *user_data)
     static uint8_t init_step = 0;
     if (init_step < sizeof(wifi_init_list) / sizeof(wifi_init_list[0])) {
         const uint8_t *cmd = wifi_init_list[init_step];
+        if (init_step == 2) {
+            snprintf(g_wifi_cipserver_cmd, sizeof(g_wifi_cipserver_cmd),
+                     "AT+CIPSERVER=1,%u,TCP,2\r\n", (unsigned int)g_wifi_server_port);
+            cmd = (const uint8_t *)g_wifi_cipserver_cmd;
+        }
         uint16_t cmd_len = strlen((const char *)cmd);
         HAL_UART_Transmit_DMA(&huart3, (uint8_t *)cmd, cmd_len);
         init_step++;

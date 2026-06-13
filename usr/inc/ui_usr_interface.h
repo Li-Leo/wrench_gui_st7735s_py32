@@ -84,6 +84,8 @@ void ui_language_select_list_init(void);
 void set_torque_value(int value);
 void set_angle_value(int value);
 void set_clock_direction(clockwise_direction_t direction);
+void set_wifi_status_client_connected(void);
+void set_wifi_status_client_disconnected(void);
 
 bool get_setting_flags(setting_item_t item);
 int nm_to_lbs_ft(int nm_value);
