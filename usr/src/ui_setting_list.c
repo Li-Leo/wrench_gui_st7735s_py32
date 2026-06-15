@@ -17,7 +17,7 @@ static language_text_t setting_list_items[] = {
     {"WiFi", "WiFi"},
     {"IP", "IP"},
     {"TCP", "TCP"},
-    {"TTM", "TTM"},// Transparent Transmission Mode
+    {"TTM", "\xe9\x80\x8f\xe4\xbc\xa0"},// Transparent Transmission Mode
     {"Back", "\xe8\xbf\x94\xe5\x9b\x9e"}
 };
 

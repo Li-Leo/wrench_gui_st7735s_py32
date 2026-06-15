@@ -119,6 +119,7 @@ Nm
 返回
 工厂校准
 运行
+透传
 $$
 
 ;0,45,Inconsolata,bold

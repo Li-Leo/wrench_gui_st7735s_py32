@@ -598,6 +598,17 @@ static void ttm_set_enabled(bool enabled)
     ttm_status.base.dirty = UI_DIRTY;
 }
 
+static void ui_ttm_screen_on_enter(void *param)
+{
+    (void)param;
+
+    if (ui_current_language() == LANG_CHINESE) {
+        ui_label_set_text(&ttm_title, "\xe9\x80\x8f\xe4\xbc\xa0:");
+    } else {
+        ui_label_set_text(&ttm_title, "TTM status:");
+    }
+}
+
 static void ui_label_event_ttm(ui_control_t *ctrl, ui_event_t event)
 {
     ui_label_t *label = (ui_label_t *)ctrl;
@@ -622,6 +633,8 @@ static void ui_label_event_ttm(ui_control_t *ctrl, ui_event_t event)
 
 void ui_ttm_screen_init(void)
 {
+    ui_screen_set_events(UI_SCREEN_TTM, ui_ttm_screen_on_enter, NULL);
+
     ui_label_create(UI_SCREEN_TTM, &ttm_title, 2, 1, 160, 20,
                     "TTM status:", &songti_regular_20_font, ui_label_event_ttm);
 

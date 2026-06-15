@@ -2,7 +2,7 @@
 
 font_t songti_regular_20_font = {
     .char_info = songti_regular_20_char_set,
-    .total_count = 133,
+    .total_count = 134,
     .height = 20
 };
 
