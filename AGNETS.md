@@ -152,3 +152,51 @@ python font_data_generate.py
 - 字模生成结果可能受系统字体影响。
 - `tools/string_list.txt` 应保持 UTF-8 内容；终端显示乱码不一定代表文件内容错误。
 - 当前没有自动化测试；嵌入式行为需要通过硬件和串口日志验证。
+
+## Flash / SPI2
+
+- External Flash is connected on SPI2:
+  - `CS -> PB12`
+  - `SCK -> PB13`
+  - `MISO -> PB14`
+  - `MOSI -> PB15`
+- SPI2 is initialized by `MX_SPI2_Init()` and uses HAL SPI.
+- SFUD is the active flash access layer.
+- UART3 is temporarily used as a direct shell/debug port for flash testing.
+
+## Initialization Flow
+
+1. `usr_main()` calls `sfud_init()`.
+2. `sfud_init()` iterates the flash device table from `usr/inc/sfud_cfg.h`.
+3. `sfud_spi_port_init()` binds SPI2 as the transport backend.
+4. SFUD reads JEDEC ID first.
+5. If `SFUD_USING_SFDP` is enabled, SFUD reads SFDP parameters.
+6. If SFDP fails, SFUD falls back to `SFUD_FLASH_CHIP_TABLE`.
+
+## Active Device Data
+
+- Device table entry:
+  - name: `spi2_flash`
+  - SPI name: `SPI2`
+- Observed runtime values:
+  - JEDEC ID: `20 40 16`
+  - Capacity: `4194304` bytes
+  - Erase granularity: `4096` bytes
+  - write_gran: 256 bytes
+
+## Command Usage
+
+- `flash info`
+  - Prints flash name, capacity, JEDEC ID, and erase granularity.
+- `flash read <addr> <len>`
+  - Reads up to 64 bytes and prints hex data.
+- `flash test <addr>`
+  - Erases one erase unit at `<addr>`, writes a fixed pattern, reads it back, and verifies the result.
+  - `<addr>` must be nonzero and aligned to `erase_gran`.
+
+## Verification Notes
+
+- `flash info` output must match the probed device parameters above.
+- `flash test 0x1000` passed on COM9 during validation.
+- Readback from `0x1000` returned:
+  - `53 46 55 44 2D 54 45 53 54 00 12 34 56 78 AA 55`

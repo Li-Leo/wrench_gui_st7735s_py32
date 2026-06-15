@@ -44,6 +44,7 @@ cmd_result_t cmd_angle(int argc, char* argv[]);
 cmd_result_t cmd_clock(int argc, char* argv[]);
 cmd_result_t cmd_show_ip(int argc, char* argv[]);
 cmd_result_t cmd_wifi(int argc, char* argv[]);
+cmd_result_t cmd_flash(int argc, char* argv[]);
 
 #define CMD_LIST \
     CMD(ip,      cmd_ip) \
@@ -57,7 +58,8 @@ cmd_result_t cmd_wifi(int argc, char* argv[]);
     CMD(angle, cmd_angle) \
     CMD(clock, cmd_clock) \
     CMD(show_ip, cmd_show_ip) \
-    CMD(wifi, cmd_wifi)
+    CMD(wifi, cmd_wifi) \
+    CMD(flash, cmd_flash)
 
 
 #define CMD(name, func) {#name, func},
@@ -89,6 +91,7 @@ void hal_uart1_idle_callback(void);
 void hal_uart3_idle_callback(void);
 
 void shell_process(shell_context_t* shell);
+void shell_debug_process(shell_context_t* shell);
 int parse_ip_packet(void);
 
 

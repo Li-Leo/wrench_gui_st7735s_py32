@@ -429,6 +429,11 @@
               <FileType>1</FileType>
               <FilePath>..\Src\usart.c</FilePath>
             </File>
+            <File>
+              <FileName>spi.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Src\spi.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -483,6 +488,11 @@
               <FileName>py32f403_hal_flash.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Drivers\PY32F403_HAL_Driver\Src\py32f403_hal_flash.c</FilePath>
+            </File>
+            <File>
+              <FileName>py32f403_hal_spi.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\PY32F403_HAL_Driver\Src\py32f403_hal_spi.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -628,6 +638,21 @@
               <FileName>sta_connected.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\usr\src\sta_connected.c</FilePath>
+            </File>
+            <File>
+              <FileName>sfud.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\usr\src\sfud.c</FilePath>
+            </File>
+            <File>
+              <FileName>sfud_port.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\usr\src\sfud_port.c</FilePath>
+            </File>
+            <File>
+              <FileName>sfud_sfdp.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\usr\src\sfud_sfdp.c</FilePath>
             </File>
           </Files>
         </Group>

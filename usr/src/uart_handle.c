@@ -1,5 +1,6 @@
 #include "main.h"
 #include "sta_connected.h"
+#include "sfud.h"
 
 #define MSG_BUFFER_SIZE 256
 
@@ -416,6 +417,35 @@ void shell_process(shell_context_t* shell)
     }
 }
 
+void shell_debug_process(shell_context_t* shell)
+{
+    char ch;
+
+    if (shell == NULL) return;
+
+    while (ring_buffer_available_read(&uart3_manager.ring_buffer) > 0) {
+        if (ring_buffer_read(&uart3_manager.ring_buffer, &ch, 1) > 0) {
+            shell_input_char(shell, ch);
+        }
+
+        if (shell->cmd_ready) {
+            cmd_result_t result = shell_execute(shell, shell->input_buffer);
+
+            if (result == CMD_NOT_FOUND) {
+                printf("cmd not found: %s\n", shell->input_buffer);
+            } else if (result == CMD_INVALID_ARGS) {
+                printf("invalid args\n");
+            } else if (result != CMD_OK) {
+                printf("cmd error: %d\n", result);
+            }
+
+            memset(shell->input_buffer, 0, sizeof(shell->input_buffer));
+            shell->input_pos = 0;
+            shell->cmd_ready = false;
+        }
+    }
+}
+
 static void dma_uart_process(uart_manager_t *uart_mgr)
 {
     if (uart_mgr == NULL || uart_mgr->huart == NULL) return;
@@ -566,6 +596,7 @@ cmd_result_t cmd_read(int argc, char* argv[]) {
 }
 
 cmd_result_t cmd_write(int argc, char* argv[]) {
+    printf("write\n");
     return CMD_OK;
 }
 
@@ -628,16 +659,185 @@ cmd_result_t cmd_wifi(int argc, char* argv[]) {
         return CMD_INVALID_ARGS;
     }
 
-    if (argc == 2) {
-        if (strcmp(argv[1], "1") == 0)
-            set_wifi_status_client_connected();
-        else if (strcmp(argv[1], "0") == 0)
-            set_wifi_status_client_disconnected();
-    } else {
-        return CMD_INVALID_ARGS;
-    }
+    // if (argc == 2) {
+    //     if (strcmp(argv[1], "1") == 0)
+    //         set_wifi_status_client_connected();
+    //     else if (strcmp(argv[1], "0") == 0)
+    //         set_wifi_status_client_disconnected();
+    // } else {
+    //     return CMD_INVALID_ARGS;
+    // }
 
     return CMD_OK;
 }
 
+static bool shell_parse_u32(const char *text, uint32_t *value)
+{
+    char *endptr;
+    unsigned long parsed;
+
+    if (text == NULL || value == NULL) {
+        return false;
+    }
+
+    parsed = strtoul(text, &endptr, 0);
+    if (*text == '\0' || *endptr != '\0') {
+        return false;
+    }
+
+    *value = (uint32_t)parsed;
+    return true;
+}
+
+static sfud_flash *shell_get_flash(void)
+{
+    sfud_flash *flash = sfud_get_device(SFUD_SPI2_FLASH_INDEX);
+
+    if (flash == NULL || !flash->init_ok) {
+        printf("flash not ready\n");
+        return NULL;
+    }
+
+    return flash;
+}
+
+static void shell_print_hex(const uint8_t *data, uint32_t addr, size_t len)
+{
+    size_t i;
+
+    for (i = 0; i < len; i++) {
+        if ((i % 16U) == 0U) {
+            printf("%08lX:", (unsigned long)(addr + i));
+        }
+        printf(" %02X", data[i]);
+        if ((i % 16U) == 15U || i == len - 1U) {
+            printf("\n");
+        }
+    }
+}
+
+cmd_result_t cmd_flash(int argc, char* argv[])
+{
+    sfud_flash *flash;
+
+    if (argc < 2 || argv == NULL) {
+        printf("usage: flash info|read <addr> <len>|erase <addr>|test <addr>\n");
+        return CMD_INVALID_ARGS;
+    }
+
+    flash = shell_get_flash();
+    if (flash == NULL) {
+        return CMD_ERROR_SHELL;
+    }
+
+    str_tolower(argv[1]);
+
+    if (strcmp(argv[1], "info") == 0) {
+        printf("flash: %s\n", flash->name ? flash->name : "unknown");
+        printf("capacity: %lu bytes\n", (unsigned long)flash->chip.capacity);
+        printf("jedec: %02X %02X %02X\n",
+               flash->chip.mf_id,
+               flash->chip.type_id,
+               flash->chip.capacity_id);
+        printf("erase_gran: %lu\n", (unsigned long)flash->chip.erase_gran);
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "read") == 0) {
+        uint32_t addr;
+        uint32_t len;
+        uint8_t data[64];
+        sfud_err err;
+
+        if (argc != 4 ||
+            !shell_parse_u32(argv[2], &addr) ||
+            !shell_parse_u32(argv[3], &len) ||
+            len == 0U || len > sizeof(data)) {
+            printf("usage: flash read <addr> <len <= 64>\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        err = sfud_read(flash, addr, len, data);
+        if (err != SFUD_SUCCESS) {
+            printf("flash read error: %d\n", err);
+            return CMD_ERROR_SHELL;
+        }
+
+        shell_print_hex(data, addr, len);
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "erase") == 0) {
+        uint32_t addr;
+        sfud_err err;
+
+        if (argc != 3 || !shell_parse_u32(argv[2], &addr) || addr == 0U) {
+            printf("usage: flash erase <nonzero addr>\n");
+            return CMD_INVALID_ARGS;
+        }
+        if (flash->chip.erase_gran == 0U || (addr % flash->chip.erase_gran) != 0U) {
+            printf("addr must align to erase_gran %lu\n", (unsigned long)flash->chip.erase_gran);
+            return CMD_INVALID_ARGS;
+        }
+
+        err = sfud_erase(flash, addr, flash->chip.erase_gran);
+        if (err != SFUD_SUCCESS) {
+            printf("flash erase error: %d\n", err);
+            return CMD_ERROR_SHELL;
+        }
+
+        printf("flash erase ok\n");
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "test") == 0) {
+        uint32_t addr;
+        uint8_t write_data[16] = {
+            0x53, 0x46, 0x55, 0x44, 0x2D, 0x54, 0x45, 0x53,
+            0x54, 0x00, 0x12, 0x34, 0x56, 0x78, 0xAA, 0x55
+        };
+        uint8_t read_data[sizeof(write_data)];
+        sfud_err err;
+
+        if (argc != 3 || !shell_parse_u32(argv[2], &addr) || addr == 0U) {
+            printf("usage: flash test <nonzero addr>\n");
+            return CMD_INVALID_ARGS;
+        }
+        if (flash->chip.erase_gran == 0U || (addr % flash->chip.erase_gran) != 0U) {
+            printf("addr must align to erase_gran %lu\n", (unsigned long)flash->chip.erase_gran);
+            return CMD_INVALID_ARGS;
+        }
+
+        err = sfud_erase(flash, addr, flash->chip.erase_gran);
+        if (err != SFUD_SUCCESS) {
+            printf("flash erase error: %d\n", err);
+            return CMD_ERROR_SHELL;
+        }
+
+        err = sfud_write(flash, addr, sizeof(write_data), write_data);
+        if (err != SFUD_SUCCESS) {
+            printf("flash write error: %d\n", err);
+            return CMD_ERROR_SHELL;
+        }
+
+        memset(read_data, 0, sizeof(read_data));
+        err = sfud_read(flash, addr, sizeof(read_data), read_data);
+        if (err != SFUD_SUCCESS) {
+            printf("flash verify read error: %d\n", err);
+            return CMD_ERROR_SHELL;
+        }
+
+        if (memcmp(write_data, read_data, sizeof(write_data)) != 0) {
+            printf("flash verify failed\n");
+            shell_print_hex(read_data, addr, sizeof(read_data));
+            return CMD_ERROR_SHELL;
+        }
+
+        printf("flash test ok\n");
+        return CMD_OK;
+    }
+
+    printf("usage: flash info|read <addr> <len>|erase <addr>|test <addr>\n");
+    return CMD_INVALID_ARGS;
+}
 

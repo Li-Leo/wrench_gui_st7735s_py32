@@ -27,6 +27,7 @@ static uint8_t wifi_ap_selected = 0;
 static uint8_t wifi_edit_field = 0;
 static uint8_t wifi_last_edit_field = 0;
 static bool wifi_full_redraw = true;
+static multi_timer_t timer_wifi_ap_timeout;
 static multi_timer_t timer_wifi_status_timeout;
 static char wifi_status_ip_text[20] = "";
 static char wifi_status_gateway_text[16] = "";
@@ -36,6 +37,22 @@ static bool wifi_status_received = false;
 void dma_uart_tx_timer_callback(multi_timer_t *timer, void *user_data);
 
 static void wifi_mark_full_dirty(void);
+static void wifi_ap_mark_dirty(void);
+
+static void wifi_ap_timeout_callback(multi_timer_t *timer, void *user_data)
+{
+    (void)timer;
+    (void)user_data;
+
+    if (ui_get_current_screen() != UI_SCREEN_WIFI_AP) {
+        return;
+    }
+
+    if (wifi_ap_count == 0U) {
+        snprintf(wifi_ap_text[0], sizeof(wifi_ap_text[0]), "No access point");
+        wifi_ap_item[0].base.dirty = UI_DIRTY;
+    }
+}
 
 static void ui_wifi_screen_on_enter(void *param)
 {
@@ -370,7 +387,16 @@ void ui_wifi_ap_scan_begin(void)
         wifi_ap_item[i].base.dirty = UI_DIRTY;
     }
 
+    multi_timer_stop(&timer_wifi_ap_timeout);
+    multi_timer_start_once(&timer_wifi_ap_timeout, 5000, wifi_ap_timeout_callback, NULL);
     wifi_scan_ap();
+}
+
+static void wifi_ap_mark_dirty(void)
+{
+    for (uint8_t i = 0; i < 3; i++) {
+        wifi_ap_item[i].base.dirty = UI_DIRTY;
+    }
 }
 
 void ui_wifi_ap_add_ap(const char *ssid)
@@ -387,6 +413,10 @@ void ui_wifi_ap_add_ap(const char *ssid)
     snprintf(display_text, sizeof(display_text), "%u %s", (unsigned int)(wifi_ap_count + 1U), ssid);
     if (wifi_text_width(&songti_regular_20_font, display_text) > 156U) {
         return;
+    }
+
+    if (wifi_ap_count == 0U) {
+        multi_timer_stop(&timer_wifi_ap_timeout);
     }
 
     snprintf(wifi_ap_ssid[wifi_ap_count], sizeof(wifi_ap_ssid[wifi_ap_count]), "%s", ssid);
@@ -529,6 +559,11 @@ static void ui_wifi_ap_screen_on_enter(void *param)
     ui_wifi_ap_scan_begin();
 }
 
+static void ui_wifi_ap_screen_on_exit(void)
+{
+    multi_timer_stop(&timer_wifi_ap_timeout);
+}
+
 static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
 {
     ui_label_t *label = (ui_label_t *)ctrl;
@@ -536,6 +571,13 @@ static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
     if (event == UI_EVENT_DRAW) {
         uint16_t bg_color = (ui_is_focused_control(ctrl)) ? ctrl->focus_bg_color : ctrl->bg_color;
         uint16_t text_color = (ui_is_focused_control(ctrl)) ? ctrl->focus_text_color : ctrl->text_color;
+
+        if (ctrl == &wifi_ap_item[0].base &&
+            (strcmp(wifi_ap_text[0], "Scanning...") == 0 ||
+             strcmp(wifi_ap_text[0], "No access point") == 0)) {
+            bg_color = COLOR_YELLOW;
+            text_color = COLOR_BLACK;
+        }
 
         for (uint8_t i = 0; i < 3; i++) {
             if (ctrl == &wifi_ap_item[i].base && i == wifi_ap_selected) {
@@ -554,16 +596,12 @@ static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
     } else if (event == UI_EVENT_KEY_UP) {
         if (wifi_ap_count > 0U) {
             wifi_ap_selected = (wifi_ap_selected == 0U) ? (uint8_t)(wifi_ap_count - 1U) : (uint8_t)(wifi_ap_selected - 1U);
-            for (uint8_t i = 0; i < 3; i++) {
-                wifi_ap_item[i].base.dirty = UI_DIRTY;
-            }
+            wifi_ap_mark_dirty();
         }
     } else if (event == UI_EVENT_KEY_DOWN) {
         if (wifi_ap_count > 0U) {
             wifi_ap_selected = (uint8_t)((wifi_ap_selected + 1U) % wifi_ap_count);
-            for (uint8_t i = 0; i < 3; i++) {
-                wifi_ap_item[i].base.dirty = UI_DIRTY;
-            }
+            wifi_ap_mark_dirty();
         }
     } else if (event == UI_EVENT_CLICK) {
         if (wifi_ap_count > 0U) {
@@ -576,7 +614,7 @@ static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
 
 void ui_wifi_ap_screen_init(void)
 {
-    ui_screen_set_events(UI_SCREEN_WIFI_AP, ui_wifi_ap_screen_on_enter, NULL);
+    ui_screen_set_events(UI_SCREEN_WIFI_AP, ui_wifi_ap_screen_on_enter, ui_wifi_ap_screen_on_exit);
 
     ui_label_create(UI_SCREEN_WIFI_AP, &wifi_ap_title, 2, 1, 160, 20,
                     "WiFi AP", &songti_regular_20_font, ui_label_event_wifi_ap);

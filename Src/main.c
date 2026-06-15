@@ -12,6 +12,7 @@ int main(void)
     // HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_PLLCLK, RCC_MCODIV_1);
     MX_GPIO_Init();
     MX_DMA_Init();
+    MX_SPI2_Init();
     MX_USART1_UART_Init();
     MX_USART3_UART_Init();
     if(HAL_UART_Receive_DMA(&huart1, (uint8_t *)aRxBuffer1, 12) != HAL_OK){};

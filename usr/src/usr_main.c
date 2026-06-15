@@ -1,4 +1,5 @@
 #include "main.h"
+#include "sfud.h"
 
 usr_config_param_t usr_config;
 usr_point_cali_t usr_point_cali;
@@ -342,6 +343,7 @@ void usr_main(void){
     st7735s_display_on();
     // wl_format();
     wl_init();
+    sfud_init();
 
     // Load user data or set defaults
     load_or_init_usr_config();
@@ -353,7 +355,9 @@ void usr_main(void){
 
     multi_timer_install(HAL_GetTick);
     // multi_timer_start_periodic(&timer_tx_dma_uart, 500, dma_uart_tx_timer_callback, NULL);
-    multi_timer_start_once(&timer_tx_wifi_init, 500, timer_wifi_init_callback, NULL);
+    // UART3 is temporarily used as a direct debug shell for flash testing.
+    // Restore this WiFi init timer when switching UART3 back to the WiFi module.
+    // multi_timer_start_once(&timer_tx_wifi_init, 500, timer_wifi_init_callback, NULL);
 
     key_init();
     for (int i = 0; i < KEY_COUNT; i++) {
@@ -368,7 +372,8 @@ void usr_main(void){
     while(1) {
         multi_timer_yield();
         ui_draw_screen();
-        shell_process(&g_shell);
+        shell_debug_process(&g_shell);
+        // shell_process(&g_shell);
 
         // if( rrrrffffff){
         //     rrrrffffff = 0;
