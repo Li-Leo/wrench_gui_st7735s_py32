@@ -10,8 +10,8 @@
 #include <ctype.h>
 
 
-#define DMA_BUFFER_SIZE     256
-#define RING_BUFFER_SIZE    256
+#define DMA_BUFFER_SIZE     512
+#define RING_BUFFER_SIZE    1024
 
 #define MAX_CMD_LEN         128
 #define MAX_ARGS            8

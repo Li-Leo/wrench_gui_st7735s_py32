@@ -1,33 +1,12 @@
 #include "main.h"
 #include "sta_connected.h"
 
-#define MSG_BUFFER_SIZE 128
-
-typedef enum {
-    MSG_TYPE_NONE,
-    MSG_TYPE_TRDTS,
-    MSG_TYPE_STA_CONNECTED,
-    MSG_TYPE_STA_DISCONNECTED
-} message_type_t;
-
-typedef enum {
-    STATE_WAIT_HEADER,
-    STATE_CHECK_TYPE,
-    STATE_WAIT_COLON,
-    STATE_CONTENT,
-} message_state_t;
-
-#define HEADER_PATTERN "\r\n+"
-#define TRDTS_PATTERN "TRDTS"
-#define STA_CONNECTED_PATTERN "STA_CONNECTED"
-#define STA_DISCONNECTED_PATTERN "STA_DISCONNECTED"
+#define MSG_BUFFER_SIZE 256
 
 // Message buffer structure
 typedef struct {
     char buffer[MSG_BUFFER_SIZE];
     uint16_t pos;
-    message_state_t state;
-    message_type_t type;
 } message_buffer_t;
 
 // UART manager structure
@@ -50,9 +29,7 @@ static uart_manager_t uart3_manager = {
 };
 
 static message_buffer_t msg_buffer = {
-    .state = STATE_WAIT_HEADER,
-    .pos = 0,
-    .type = MSG_TYPE_NONE
+    .pos = 0
 };
 
 // shell instance
@@ -181,30 +158,40 @@ static void reset_message_buffer(message_buffer_t *msg)
 {
     if (msg == NULL) return;
 
-    msg->state = STATE_WAIT_HEADER;
     msg->pos = 0;
-    msg->type = MSG_TYPE_NONE;
     msg->buffer[0] = '\0';
 }
 
-static bool process_trdts_message(const char* message, uint16_t message_len, char* command_out, size_t command_size)
+static bool uart_ring_write_checked(uart_manager_t *uart_mgr, const uint8_t *data, size_t len)
+{
+    size_t written;
+
+    if (uart_mgr == NULL || data == NULL) return false;
+    if (len == 0U) return true;
+
+    written = ring_buffer_write(&uart_mgr->ring_buffer, data, len);
+    if (written != len) {
+        ring_buffer_clear(&uart_mgr->ring_buffer);
+        reset_message_buffer(&msg_buffer);
+        return false;
+    }
+
+    return true;
+}
+
+static bool process_trdtc_message(const char* message, uint16_t message_len, char* command_out, size_t command_size)
 {
     uint16_t i = 0U;
-    uint16_t content_end = 0U;
     uint16_t cmd_start = 0U;
     uint16_t cmd_len = 0U;
 
     if (!message || !command_out || command_size == 0U) return false;
-    if (message_len < 10U) return false;
+    if (message_len < 11U) return false;
 
-    // Must be "+TRDTS:...<cmd>\r\n"
-    if (strncmp(message, "+TRDTS:", 7) != 0) return false;
-    if (!(message[message_len - 2U] == '\r' && message[message_len - 1U] == '\n')) return false;
+    if (strncmp(message, "+TRDTC:", 7) != 0 && strncmp(message, "+TRDTS:", 7) != 0) return false;
 
-    content_end = (uint16_t)(message_len - 2U); // exclude "\r\n"
-
-    // Find last comma before "\r\n"
-    for (i = content_end; i > 7U; i--) {
+    // The user payload starts after the final comma.
+    for (i = message_len; i > 7U; i--) {
         if (message[i - 1U] == ',') {
             cmd_start = i;
             break;
@@ -212,7 +199,7 @@ static bool process_trdts_message(const char* message, uint16_t message_len, cha
     }
     if (cmd_start == 0U) return false;
 
-    cmd_len = (uint16_t)(content_end - cmd_start);
+    cmd_len = (uint16_t)(message_len - cmd_start);
     if (cmd_len == 0U || cmd_len >= command_size) return false;
 
     memcpy(command_out, &message[cmd_start], cmd_len);
@@ -225,185 +212,183 @@ static bool process_trdts_message(const char* message, uint16_t message_len, cha
     return (cmd_len > 0U);
 }
 
-/**
- * Process incoming characters one by one using a state machine
- * Handles two types of messages:
- * 1. TRDTS messages: Format "\r\n+TRDTS:xxx,command\r\n"
- * 2. STA_CONNECTED messages: Format "\r\n+STA_CONNECTED:id,ip,port"
- *
- * @param msg: Message buffer structure containing state and content
- * @param ch: Current character to process
- * @param shell: Shell context for command execution
- *
- * State Machine Flow:
- * 1. STATE_WAIT_HEADER: Wait for "\r\n+" sequence
- * 2. STATE_CHECK_TYPE: Determine message type (TRDTS or STA_CONNECTED)
- * 3. STATE_WAIT_COLON: Wait for ":" after message type
- * 4. STATE_CONTENT: Process message content based on type
- */
-static void process_message_char(message_buffer_t *msg, char ch, shell_context_t* shell)
+static bool process_cwlap_message(const char* message, uint16_t message_len, char* ssid_out, size_t ssid_size)
+{
+    const char *first_comma;
+    const char *second_comma;
+    const char *ssid_start;
+    uint16_t ssid_len;
+
+    if (!message || !ssid_out || ssid_size == 0U) return false;
+    if (message_len < 10U) return false;
+    if (strncmp(message, "+CWLAP:", 7) != 0) return false;
+
+    first_comma = strchr(message, ',');
+    if (first_comma == NULL) return false;
+
+    ssid_start = first_comma + 1;
+    second_comma = strchr(ssid_start, ',');
+    if (second_comma == NULL || second_comma <= ssid_start) return false;
+
+    if (*ssid_start == '"' && second_comma > ssid_start + 1 && *(second_comma - 1) == '"') {
+        ssid_start++;
+        second_comma--;
+    }
+
+    ssid_len = (uint16_t)(second_comma - ssid_start);
+    if (ssid_len == 0U) return false;
+    if (ssid_len >= ssid_size) {
+        return false;
+    }
+
+    memcpy(ssid_out, ssid_start, ssid_len);
+    ssid_out[ssid_len] = '\0';
+    return true;
+}
+
+static void process_cwjap_message(const char* message)
+{
+    if (message == NULL) return;
+    if (strncmp(message, "+CWJAP:", 7) != 0) return;
+}
+
+static bool process_cipsta_message(const char* message, uint16_t message_len,
+                                   char* field_out, size_t field_size,
+                                   char* value_out, size_t value_size)
+{
+    const char *field_start;
+    const char *field_end;
+    const char *value_start;
+    const char *value_end;
+    uint16_t field_len;
+    uint16_t value_len;
+
+    if (!message || !field_out || !value_out || field_size == 0U || value_size == 0U) {
+        return false;
+    }
+    if (message_len < 13U) return false;
+    if (strncmp(message, "+CIPSTA:", 8) != 0) return false;
+
+    field_start = message + 8;
+    field_end = strchr(field_start, ':');
+    if (field_end == NULL || field_end <= field_start) return false;
+
+    value_start = field_end + 1;
+    value_end = message + message_len;
+    if (value_end == NULL || value_end <= value_start) return false;
+
+    field_len = (uint16_t)(field_end - field_start);
+    value_len = (uint16_t)(value_end - value_start);
+    if (field_len >= field_size || value_len >= value_size) return false;
+
+    memcpy(field_out, field_start, field_len);
+    field_out[field_len] = '\0';
+    memcpy(value_out, value_start, value_len);
+    value_out[value_len] = '\0';
+
+    return true;
+}
+
+static void process_uart_line(char *line, shell_context_t* shell)
 {
     char command_buffer[MAX_CMD_LEN];
-    int comma_count = 0;
+    uint16_t line_len;
+
+    if (line == NULL || shell == NULL) {
+        return;
+    }
+
+    while (*line == ' ' || *line == '\t') {
+        line++;
+    }
+    line_len = (uint16_t)strlen(line);
+    while (line_len > 0U && (line[line_len - 1U] == ' ' || line[line_len - 1U] == '\t')) {
+        line[--line_len] = '\0';
+    }
+
+    if (line_len == 0U || line[0] == '>') {
+        return;
+    }
+    if (strcmp(line, "OK") == 0) {
+        wifi_handle_at_ok();
+        return;
+    }
+    if (strcmp(line, "ERROR") == 0 || strncmp(line, "ERROR=", 6) == 0) {
+        wifi_handle_at_error();
+        return;
+    }
+
+    if (strncmp(line, "+TRDTC:", 7) == 0 || strncmp(line, "+TRDTS:", 7) == 0) {
+        if (process_trdtc_message(line, line_len, command_buffer, sizeof(command_buffer))) {
+            (void)shell_execute(shell, command_buffer);
+        }
+        return;
+    }
+
+    if (strncmp(line, "+CWLAP:", 7) == 0) {
+        char ssid[33];
+
+        if (process_cwlap_message(line, line_len, ssid, sizeof(ssid))) {
+            ui_wifi_ap_add_ap(ssid);
+        }
+        return;
+    }
+
+    if (strncmp(line, "+CWJAP:", 7) == 0) {
+        process_cwjap_message(line);
+        return;
+    }
+
+    if (strncmp(line, "+CIPSTART:", 10) == 0) {
+        wifi_handle_cipstart_line(line);
+        return;
+    }
+
+    if (strcmp(line, "CLOSED") == 0) {
+        wifi_handle_closed_line();
+        return;
+    }
+
+    if (strncmp(line, "+CIPSTA:", 8) == 0) {
+        char field[8];
+        char value[16];
+
+        if (process_cipsta_message(line, line_len, field, sizeof(field), value, sizeof(value))) {
+            ui_wifi_status_set_field(field, value);
+        }
+        return;
+    }
+
+    if (strncmp(line, "+STA_CONNECTED:", 15) == 0 ||
+        strncmp(line, "+STA_DISCONNECTED:", 18) == 0) {
+        return;
+    }
+}
+
+static void process_message_char(message_buffer_t *msg, char ch, shell_context_t* shell)
+{
     if (msg == NULL) return;
 
-    // Strong overflow guard: reset parser state when frame exceeds buffer
-    if (msg->pos >= MSG_BUFFER_SIZE - 1U) {
+    if (ch == '\r' || ch == '\n') {
+        if (msg->pos > 0U) {
+            msg->buffer[msg->pos] = '\0';
+            process_uart_line(msg->buffer, shell);
+            reset_message_buffer(msg);
+        }
+        return;
+    }
+
+    if (msg->pos == 1U && msg->buffer[0] == '>' && ch == '+') {
         reset_message_buffer(msg);
     }
 
-    // Save character to buffer and ensure null termination
-    if (msg->pos < MSG_BUFFER_SIZE - 1U) {
-        msg->buffer[msg->pos++] = ch;
-        msg->buffer[msg->pos] = '\0';
-    } else {
+    if (msg->pos >= MSG_BUFFER_SIZE - 1U) {
         reset_message_buffer(msg);
         return;
     }
 
-    // State machine processing
-    switch (msg->state) {
-        case STATE_WAIT_HEADER:
-            // Look for the header sequence "\r\n+"
-            // Need at least 3 characters to check for the pattern
-            if (msg->pos >= 3) {
-                if (msg->buffer[msg->pos-3] == '\r' && 
-                    msg->buffer[msg->pos-2] == '\n' && 
-                    msg->buffer[msg->pos-1] == '+') {
-                    // Header found, transition to type checking
-                    msg->state = STATE_CHECK_TYPE;
-                    msg->type = MSG_TYPE_NONE;
-
-                    // Reset buffer to start with '+', discarding previous content
-                    msg->buffer[0] = '+';
-                    msg->pos = 1;
-                    msg->buffer[1] = '\0';
-                }
-            }
-            break;
-            
-        case STATE_CHECK_TYPE:
-            // Parse type using prefix checks (lighter and deterministic)
-            if (msg->pos >= 6U && strncmp(msg->buffer, "+TRDTS", 6) == 0) {
-                msg->type = MSG_TYPE_TRDTS;
-                msg->state = STATE_WAIT_COLON;
-            }
-            else if (strstr(msg->buffer, STA_CONNECTED_PATTERN) != NULL) {
-                // STA_CONNECTED message detected
-                msg->type = MSG_TYPE_STA_CONNECTED;
-                msg->state = STATE_WAIT_COLON;
-            } else if (strstr(msg->buffer, STA_DISCONNECTED_PATTERN) != NULL) {
-                // STA_DISCONNECTED message detected
-                msg->type = MSG_TYPE_STA_DISCONNECTED;
-                msg->state = STATE_WAIT_COLON;
-            }
-            else if (msg->pos > 20U) {
-                reset_message_buffer(msg);
-            }
-            break;
-            
-        case STATE_WAIT_COLON:
-            // Wait for the ':' character after message type
-            if (ch == ':') {
-                // Found colon, start receiving content
-                msg->state = STATE_CONTENT;
-            } else {
-                // Invalid format, reset state machine
-                reset_message_buffer(msg);
-            }
-            break;
-            
-        case STATE_CONTENT:
-            // Process content based on message type
-            switch (msg->type) {
-                case MSG_TYPE_TRDTS:
-                    // TRDTS messages end with \r\n
-                    if (ch == '\n' && msg->pos >= 2U && msg->buffer[msg->pos - 2U] == '\r') {
-                        // Ensure buffer is null-terminated
-                        msg->buffer[msg->pos] = '\0';
-
-                        // Extract and execute the command from TRDTS message
-                        if (process_trdts_message(msg->buffer, msg->pos, command_buffer, sizeof(command_buffer))) {
-                            (void)shell_execute(shell, command_buffer);
-                        }
-                        
-                        // Reset state machine for next message
-                        reset_message_buffer(msg);
-                    } else if (msg->pos >= MSG_BUFFER_SIZE - 2U) {
-                        // Prevent parser lockup on incomplete/invalid long frames
-                        reset_message_buffer(msg);
-                    }
-                    break;
-                    
-                case MSG_TYPE_STA_CONNECTED:
-                    // Count commas to check message format (need 2 commas for id,ip,port)
-                    
-                    for (int i = 0; i < msg->pos; i++) {
-                        if (msg->buffer[i] == ',') {
-                            comma_count++;
-                        }
-                    }
-                    
-                    // Check if we have enough data for a complete message:
-                    // 1. At least 2 commas (separating id,ip,port)
-                    // 2. Minimum length for a valid message
-                    if (comma_count >= 2 && msg->pos >= 20) {
-                        char *last_comma = strrchr(msg->buffer, ',');
-                        if (last_comma != NULL) {
-                            char *second_last_comma = NULL;
-                            
-                            *last_comma = '\0';
-                            second_last_comma = strrchr(msg->buffer, ',');
-                            *last_comma = ',';
-                            
-                            if (second_last_comma != NULL) {
-                                int port_len = 0;
-                                bool has_port_end = false;
-                                
-                                for (char *p = last_comma + 1; *p != '\0'; p++) {
-                                    if (isdigit(*p)) {
-                                        port_len++;
-                                    } else {
-                                        has_port_end = true;
-                                        break;
-                                    }
-                                }
-                                
-                                if (port_len > 0 && has_port_end) {
-                                    // set_wifi_status_client_connected();
-                                    // printf("Processing STA_CONNECTED message: %s\n", msg->buffer);
-                                    
-                                    if (process_sta_connected_message(msg->buffer)) {
-                                        // printf("STA_CONNECTED message processed successfully\n");
-                                    } else {
-                                        // printf("Failed to process STA_CONNECTED message\n");
-                                    }
-                                    
-                                    // Reset state
-                                    reset_message_buffer(msg);
-                                }
-                            }
-                        }
-                    }
-                    
-                    if (msg->pos >= MSG_BUFFER_SIZE - 2) {  // Use defined constant instead of sizeof
-                        printf("STA_CONNECTED message too long, discarding\n");
-                        reset_message_buffer(msg);
-                    }
-                    break;
-                    
-                case MSG_TYPE_STA_DISCONNECTED:
-                    // set_wifi_status_client_disconnected();
-                    // printf(" STA_DISCONNECTED message: %s\n", msg->buffer);
-                    // Reset state machine for next message
-                    reset_message_buffer(msg);
-                    break;
-
-                default:
-                    break;
-            }
-            break;
-    }
+    msg->buffer[msg->pos++] = ch;
+    msg->buffer[msg->pos] = '\0';
 }
 
 void shell_process(shell_context_t* shell)
@@ -443,22 +428,25 @@ static void dma_uart_process(uart_manager_t *uart_mgr)
 
     if (dma_pos > uart_mgr->prev_dma_pos) {
         // linear copy
-        if (ring_buffer_write(&uart_mgr->ring_buffer, 
-                            &uart_mgr->dma_rx_buffer[uart_mgr->prev_dma_pos], 
-                            dma_pos - uart_mgr->prev_dma_pos) != 0) {
-            ;
+        if (!uart_ring_write_checked(uart_mgr,
+                                     &uart_mgr->dma_rx_buffer[uart_mgr->prev_dma_pos],
+                                     dma_pos - uart_mgr->prev_dma_pos)) {
+            uart_mgr->prev_dma_pos = dma_pos;
+            return;
         }
     } else {
         // wrapped around
-        if (ring_buffer_write(&uart_mgr->ring_buffer, 
-                            &uart_mgr->dma_rx_buffer[uart_mgr->prev_dma_pos], 
-                            DMA_BUFFER_SIZE - uart_mgr->prev_dma_pos) != 0) {
-            ;
+        if (!uart_ring_write_checked(uart_mgr,
+                                     &uart_mgr->dma_rx_buffer[uart_mgr->prev_dma_pos],
+                                     DMA_BUFFER_SIZE - uart_mgr->prev_dma_pos)) {
+            uart_mgr->prev_dma_pos = dma_pos;
+            return;
         }
-        if (ring_buffer_write(&uart_mgr->ring_buffer, 
-                            &uart_mgr->dma_rx_buffer[0], 
-                            dma_pos) != 0) {
-            ;
+        if (!uart_ring_write_checked(uart_mgr,
+                                     &uart_mgr->dma_rx_buffer[0],
+                                     dma_pos)) {
+            uart_mgr->prev_dma_pos = dma_pos;
+            return;
         }
     }
 

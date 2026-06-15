@@ -74,12 +74,15 @@ void ui_main_list_init(void);
 void ui_main_screen_init(void);
 void ui_setting_list_init(void);
 void ui_wifi_screen_init(void);
+void ui_wifi_ap_screen_init(void);
+void ui_wifi_status_screen_init(void);
 void ui_password_screen_init(void);
 void ui_unit_select_list_init(void);
 void ui_point_cali_list_init(void);
 void ui_point_cali_screen_init(void);
 void ui_factory_cali_screen_init(void);
 void ui_language_select_list_init(void);
+void ui_ttm_screen_init(void);
 
 void set_torque_value(int value);
 void set_angle_value(int value);
@@ -97,5 +100,9 @@ unit_t set_last_unit_selected(unit_t unit);
 void timer_save_callback(multi_timer_t *timer, void *user_data);
 
 void ui_wifi_set_ip(const char *ip_str);
+void ui_wifi_ap_scan_begin(void);
+void ui_wifi_ap_add_ap(const char *ssid);
+void ui_wifi_connect_selected_ap_password(const char *password);
+void ui_wifi_status_set_field(const char *field, const char *value);
 
 #endif

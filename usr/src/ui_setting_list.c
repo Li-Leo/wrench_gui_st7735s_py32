@@ -14,7 +14,10 @@ static language_text_t setting_list_items[] = {
     {"Select Unit", "\xe5\x8d\x95\xe4\xbd\x8d"},
     {"Language", "\xe8\xaf\xad\xe8\xa8\x80"},
     {"Factory Calibr.", "\xe5\xb7\xa5\xe5\x8e\x82\xe6\xa0\xa1\xe5\x87\x86"},
+    {"WiFi", "WiFi"},
+    {"IP", "IP"},
     {"TCP", "TCP"},
+    {"TTM", "TTM"},// Transparent Transmission Mode
     {"Back", "\xe8\xbf\x94\xe5\x9b\x9e"}
 };
 
@@ -176,8 +179,14 @@ void ui_list_event_setting_list(ui_control_t *ctrl, ui_event_t event)
             } else if (strcmp(selected_item, "Factory Calibr.") == 0) {
                 // ui_switch_screen(UI_SCREEN_FACTORY_CALI);
                 ui_switch_screen_with_param(UI_SCREEN_PASSWORD, (void*)UI_SCREEN_FACTORY_CALI);
+            } else if (strcmp(selected_item, "WiFi") == 0) {
+                ui_switch_screen(UI_SCREEN_WIFI_AP);
+            } else if (strcmp(selected_item, "IP") == 0) {
+                ui_switch_screen(UI_SCREEN_WIFI_STATUS);
             } else if (strcmp(selected_item, "TCP") == 0) {
                 ui_switch_screen(UI_SCREEN_WIFI);
+            } else if (strcmp(selected_item, "TTM") == 0) {
+                ui_switch_screen(UI_SCREEN_TTM);
             } else if (strcmp(selected_item, "Back") == 0) {
                 ui_switch_screen(UI_SCREEN_EXTENDED);
                 multi_timer_start_once(&timer_save_usr_data, 50, timer_save_callback, (void*)USR_CONFIG_ID);

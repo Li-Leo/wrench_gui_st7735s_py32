@@ -131,14 +131,20 @@ void timer_callback(multi_timer_t *timer, void *user_data){
     color = (color == COLOR_BLUE) ? COLOR_RED : COLOR_BLUE; // switch color
 }
 void key_call_back(key_id_t key_id, key_event_t event){
+    static bool confirm_hold_reported = false;
+
     if (key_id == KEY_CONFIRM) {
         switch (event) {
         case KEY_EVENT_PRESSED:
-            ui_send_click();
+            confirm_hold_reported = false;
             break;
         case KEY_EVENT_RELEASED:
+            if (!confirm_hold_reported) {
+                ui_send_click();
+            }
             break;
         case KEY_EVENT_HOLD:
+            confirm_hold_reported = true;
             ui_send_key_confirm_hold();
             break;
         default:
@@ -347,7 +353,7 @@ void usr_main(void){
 
     multi_timer_install(HAL_GetTick);
     // multi_timer_start_periodic(&timer_tx_dma_uart, 500, dma_uart_tx_timer_callback, NULL);
-    // multi_timer_start_once(&timer_tx_wifi_init, 500, timer_wifi_init_callback, NULL);
+    multi_timer_start_once(&timer_tx_wifi_init, 500, timer_wifi_init_callback, NULL);
 
     key_init();
     for (int i = 0; i < KEY_COUNT; i++) {

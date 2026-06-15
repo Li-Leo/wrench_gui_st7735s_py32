@@ -696,7 +696,10 @@ void ui_setup(void)
     ui_extended_list_init();
     ui_setting_list_init();
     ui_data_logging_list_init();
+    ui_wifi_ap_screen_init();
+    ui_wifi_status_screen_init();
     ui_wifi_screen_init();
+    ui_ttm_screen_init();
     ui_unit_select_list_init();
     ui_point_cali_list_init();
     ui_point_cali_screen_init();

@@ -1,47 +1,85 @@
-# dot files
-
-
-# project out - compiled files
+# Build objects and dependency files
 *.o
+*.obj
 *.d
 *.crf
-*.log
+*.dep
+*.lst
+*.map
+*.lnp
+*.htm
+*.html
+
+# Firmware outputs
 *.axf
-*.obj
+*.elf
+*.hex
+*.bin
+*.out
 *.lib
 *.a
 
-# build outputs
-*.sim
-*.rsp
-*.ninja_log
-*.ninja_deps
-*.out
-*.bin
-*.hex
-*.elf
+# Keil MDK generated files and directories
+*.uvguix.*
+*.uvgui.*
+*.uvopt
+*.uvoptx
+*.uvoptx.bak
+*.uvprojx.bak
+*.scvd
+*.bak
+*.tmp
+*.iex
+*.i
+*.sct
+*.dbgconf
+MDK-ARM/Output/
+MDK-ARM/Listings/
+MDK-ARM/Objects/
+MDK-ARM/RTE/
+MDK-ARM/DebugConfig/
+MDK-ARM/EventRecorderStub.scvd
+MDK-ARM/JLink*.txt
+MDK-ARM/JLink*.log
+MDK-ARM/JLinkSettings.ini
 
-# IDE generated directories (any level)
+# IAR EWARM generated files and directories
+EWARM/Debug/
+EWARM/Release/
+EWARM/settings/
+EWARM/Obj/
+EWARM/List/
+EWARM/Exe/
+EWARM/BrowseInfo/
+EWARM/*.dep
+EWARM/*.ewt
+EWARM/*.ewd
+EWARM/Backup of *
+*.pbi
+*.pbd
+*.xcl
+
+# Generic IDE/build generated directories
 settings/
 BrowseInfo/
 Exe/
 List/
 Obj/
+Output/
+Objects/
+Listings/
+Debug/
+Release/
 DebugConfig/
 RTE/
 
-# IDE generated files
-*.pbi
-*.xcl
+# Tool and cache files
+*.log
 *.db
-*.bak
-*.tmp
-
-# Images (if build generated)
-*.bmp
-
-
-# eide template
+*.sim
+*.rsp
+*.ninja_log
+*.ninja_deps
 *.ept
 *.eide-template
 EWARM/wrench_gui/.wrench_gui_build_cache
