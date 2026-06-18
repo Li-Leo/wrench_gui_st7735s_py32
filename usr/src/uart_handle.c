@@ -716,6 +716,128 @@ static void shell_print_hex(const uint8_t *data, uint32_t addr, size_t len)
     }
 }
 
+static const char *shell_data_log_status_text(data_log_status_t status)
+{
+    switch (status) {
+    case DATA_LOG_OK:
+        return "ok";
+    case DATA_LOG_ERROR:
+        return "error";
+    case DATA_LOG_FULL:
+        return "full";
+    case DATA_LOG_NOT_FOUND:
+        return "not_found";
+    case DATA_LOG_INVALID_PARAM:
+        return "invalid_param";
+    case DATA_LOG_NOT_READY:
+        return "not_ready";
+    default:
+        return "unknown";
+    }
+}
+
+cmd_result_t cmd_log(int argc, char* argv[])
+{
+    data_log_status_t status;
+
+    if (argc < 2 || argv == NULL) {
+        printf("usage: log info|erase|write <target> <current>|read <index>|list [max]|del <count>|test\n");
+        return CMD_INVALID_ARGS;
+    }
+
+    str_tolower(argv[1]);
+
+    if (strcmp(argv[1], "info") == 0) {
+        data_log_print_info();
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "erase") == 0 || strcmp(argv[1], "clear") == 0) {
+        status = data_log_clear_all();
+        printf("log erase: %s\n", shell_data_log_status_text(status));
+        return (status == DATA_LOG_OK) ? CMD_OK : CMD_ERROR_SHELL;
+    }
+
+    if (strcmp(argv[1], "write") == 0) {
+        int target;
+        int current;
+        data_log_record_t record;
+
+        if (argc != 4 || str_to_int(argv[2], &target) != 0 || str_to_int(argv[3], &current) != 0) {
+            printf("usage: log write <target> <current>\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        status = data_log_write((int32_t)target, (int32_t)current, &record);
+        if (status != DATA_LOG_OK) {
+            printf("log write: %s\n", shell_data_log_status_text(status));
+            return CMD_ERROR_SHELL;
+        }
+
+        printf("log write ok: no=%lu tick=%lu target=%ld current=%ld\n",
+               (unsigned long)record.record_no,
+               (unsigned long)record.tick,
+               (long)record.target_torque,
+               (long)record.current_torque);
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "read") == 0) {
+        uint32_t index;
+
+        if (argc != 3 || !shell_parse_u32(argv[2], &index)) {
+            printf("usage: log read <index>\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        data_log_print_record(index);
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "list") == 0) {
+        uint32_t max_count = 0U;
+
+        if (argc == 3) {
+            if (!shell_parse_u32(argv[2], &max_count)) {
+                printf("usage: log list [max]\n");
+                return CMD_INVALID_ARGS;
+            }
+        } else if (argc != 2) {
+            printf("usage: log list [max]\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        data_log_print_all(max_count);
+        return CMD_OK;
+    }
+
+    if (strcmp(argv[1], "del") == 0 || strcmp(argv[1], "delete") == 0) {
+        uint32_t count;
+
+        if (argc != 3 || !shell_parse_u32(argv[2], &count)) {
+            printf("usage: log del <count>\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        status = data_log_delete_last(count);
+        printf("log del: %s\n", shell_data_log_status_text(status));
+        return (status == DATA_LOG_OK) ? CMD_OK : CMD_ERROR_SHELL;
+    }
+
+    if (strcmp(argv[1], "test") == 0) {
+        if (argc != 2) {
+            printf("usage: log test\n");
+            return CMD_INVALID_ARGS;
+        }
+
+        status = data_log_test_write_2000_5ms();
+        return (status == DATA_LOG_OK) ? CMD_OK : CMD_ERROR_SHELL;
+    }
+
+    printf("usage: log info|erase|write <target> <current>|read <index>|list [max]|del <count>|test\n");
+    return CMD_INVALID_ARGS;
+}
+
 cmd_result_t cmd_flash(int argc, char* argv[])
 {
     sfud_flash *flash;
@@ -840,4 +962,3 @@ cmd_result_t cmd_flash(int argc, char* argv[])
     printf("usage: flash info|read <addr> <len>|erase <addr>|test <addr>\n");
     return CMD_INVALID_ARGS;
 }
-

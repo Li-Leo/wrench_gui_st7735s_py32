@@ -45,6 +45,7 @@ cmd_result_t cmd_clock(int argc, char* argv[]);
 cmd_result_t cmd_show_ip(int argc, char* argv[]);
 cmd_result_t cmd_wifi(int argc, char* argv[]);
 cmd_result_t cmd_flash(int argc, char* argv[]);
+cmd_result_t cmd_log(int argc, char* argv[]);
 
 #define CMD_LIST \
     CMD(ip,      cmd_ip) \
@@ -59,7 +60,8 @@ cmd_result_t cmd_flash(int argc, char* argv[]);
     CMD(clock, cmd_clock) \
     CMD(show_ip, cmd_show_ip) \
     CMD(wifi, cmd_wifi) \
-    CMD(flash, cmd_flash)
+    CMD(flash, cmd_flash) \
+    CMD(log, cmd_log)
 
 
 #define CMD(name, func) {#name, func},

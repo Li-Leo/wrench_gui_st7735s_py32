@@ -91,7 +91,8 @@ static const usr_factory_cali_t default_usr_factory_cali = {
     8200 }
 };
 
-void load_or_init_usr_config(void) {
+void load_or_init_usr_config(void)
+{
     uint16_t read_size;
     wl_status_t status = wl_read(USR_CONFIG_ID, (uint8_t*)&usr_config, &read_size, sizeof(usr_config_param_t));
     if (status != wl_ok || read_size != sizeof(usr_config_param_t)) {
@@ -99,14 +100,16 @@ void load_or_init_usr_config(void) {
     }
     ui_set_language(usr_config.language);
 }
-void load_or_init_usr_point_cali(void) {
+void load_or_init_usr_point_cali(void)
+{
     uint16_t read_size;
     wl_status_t status = wl_read(USR_POINT_CALI_ID, (uint8_t*)&usr_point_cali, &read_size, sizeof(usr_point_cali_t));
     if (status != wl_ok || read_size != sizeof(usr_point_cali_t)) {
         usr_point_cali = default_usr_point_cali;
     }
 }
-void load_or_init_usr_factory_cali(void) {
+void load_or_init_usr_factory_cali(void)
+{
     uint16_t read_size;
     wl_status_t status = wl_read(USR_FACTORY_CALI_ID, (uint8_t*)&usr_factory_cali, &read_size, sizeof(usr_factory_cali_t));
     if (status != wl_ok || read_size != sizeof(usr_factory_cali_t)) {
@@ -114,7 +117,8 @@ void load_or_init_usr_factory_cali(void) {
         multi_timer_start_once(&timer_save_usr_data, 50, timer_save_callback, (void*)USR_FACTORY_CALI_ID);
     }
 }
-void timer_save_callback(multi_timer_t *timer, void *user_data){
+void timer_save_callback(multi_timer_t *timer, void *user_data)
+{
     if (user_data == (void*)USR_CONFIG_ID) {
         wl_write(USR_CONFIG_ID, (uint8_t*)&usr_config, sizeof(usr_config_param_t));
     } else if (user_data == (void*)USR_POINT_CALI_ID) {
@@ -131,7 +135,8 @@ void timer_callback(multi_timer_t *timer, void *user_data){
     st7735s_fill_rect(0, 0, 50, 50, color);
     color = (color == COLOR_BLUE) ? COLOR_RED : COLOR_BLUE; // switch color
 }
-void key_call_back(key_id_t key_id, key_event_t event){
+void key_call_back(key_id_t key_id, key_event_t event)
+{
     static bool confirm_hold_reported = false;
 
     if (key_id == KEY_CONFIRM) {
@@ -211,7 +216,9 @@ const unsigned short crc16_tab[] = { 0x0000, 0x1021, 0x2042, 0x3063, 0x4084,
 		0x9de8, 0x8dc9, 0x7c26, 0x6c07, 0x5c64, 0x4c45, 0x3ca2, 0x2c83, 0x1ce0,
 		0x0cc1, 0xef1f, 0xff3e, 0xcf5d, 0xdf7c, 0xaf9b, 0xbfba, 0x8fd9, 0x9ff8,
 		0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0 };
-unsigned short crc16(unsigned char *buf, unsigned int len) {
+
+unsigned short crc16(unsigned char *buf, unsigned int len)
+{
 	unsigned int i;
 	unsigned short cksum = 0;
 	for (i = 0; i < len; i++) {
@@ -219,10 +226,13 @@ unsigned short crc16(unsigned char *buf, unsigned int len) {
 	}
 	return cksum;
 }
+
 uint16_t gTx1SendStep = 0 ;
 ui_screen_id_t gPageOld = 0 ;
 uint16_t gPageChangeCnt = 10 ;
-void SendUart1( void ){
+
+void SendUart1( void )
+{
     uint8_t t_cnt = 0;
     uint8_t tx1Temp[40] ={0,0,0,0,0};
     uint16_t crc16_temp = 0 ;
@@ -332,11 +342,15 @@ void SendUart1( void ){
         }
     }
 }
-void dma_uart_tx_timer_callback(multi_timer_t *timer, void *user_data){
+
+void dma_uart_tx_timer_callback(multi_timer_t *timer, void *user_data)
+{
     //  SendUart1();
     // HAL_UART_Transmit_DMA(&huart3, (uint8_t*)"hello world\r\n", 12);
 }
-void usr_main(void){
+
+void usr_main(void)
+{
     st7735s_init();
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
     st7735s_fill_rect(0, 0, 160, 128, COLOR_BLACK);
@@ -344,6 +358,7 @@ void usr_main(void){
     // wl_format();
     wl_init();
     sfud_init();
+    data_log_init();
 
     // Load user data or set defaults
     load_or_init_usr_config();

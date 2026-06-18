@@ -550,6 +550,11 @@
               <FilePath>..\usr\src\ui_data_logging_list.c</FilePath>
             </File>
             <File>
+              <FileName>data_log.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\usr\src\data_log.c</FilePath>
+            </File>
+            <File>
               <FileName>ui_core.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\usr\src\ui_core.c</FilePath>

@@ -29,6 +29,7 @@ extern "C" {
 #include "core_cm4.h"
 #include "param.h"
 #include "wifi.h"
+#include "data_log.h"
 
 extern multi_timer_t timer_tx_dma_uart;
 extern UART_HandleTypeDef UartHandle;
