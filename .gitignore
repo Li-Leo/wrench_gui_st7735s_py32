@@ -74,6 +74,7 @@ DebugConfig/
 RTE/
 
 # Tool and cache files
+*.pyc
 *.log
 *.db
 *.sim
