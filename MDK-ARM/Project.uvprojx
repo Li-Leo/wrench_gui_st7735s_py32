@@ -575,6 +575,11 @@
               <FilePath>..\usr\src\songti_regular_20.c</FilePath>
             </File>
             <File>
+              <FileName>dengxian_regular_20.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\usr\src\dengxian_regular_20.c</FilePath>
+            </File>
+            <File>
               <FileName>multi_timer.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\usr\src\multi_timer.c</FilePath>

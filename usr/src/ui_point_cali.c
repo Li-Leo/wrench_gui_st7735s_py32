@@ -7,7 +7,7 @@ static int expect_torque_value;
 static uint8_t select_state = 0;
 static uint32_t key_hold_start_time = 0;
 uint8_t g_current_point_index = 0;
-char title_act_buf[20] = "Actual Torque";
+char title_act_buf[64] = "Actual Torque";
 unit_t g_last_unit_point_cali;
 
 ui_label_t act_torque, expect_torque, title_point_cali, title_act_torque, unit_cali, unit_cali1;
@@ -80,7 +80,7 @@ void ui_label_event_cali(ui_control_t *ctrl, ui_event_t event)
             } else {
                 snprintf(buf, sizeof(buf), "%4d", expect_torque_value);
             }
-            lcd_draw_text(label->font, buf, ctrl->x, ctrl->y, text_color, bg_color);
+            lcd_draw_text(ui_resolve_font(label->font), buf, ctrl->x, ctrl->y, text_color, bg_color);
         }
     } else if (event == UI_EVENT_FOCUS) {
         ctrl->dirty = UI_DIRTY;
@@ -143,6 +143,8 @@ void ui_label_event_cali(ui_control_t *ctrl, ui_event_t event)
             select_state = 0;
             if (ui_current_language() == LANG_CHINESE) {
                 snprintf(title_act_buf, sizeof(title_act_buf), "\xe5\xae\x9e\xe9\x99\x85\xe6\x89\xad\xe7\x9f\xa9 %d", 1);
+            } else if (ui_current_language() == LANG_RUSSIAN) {
+                snprintf(title_act_buf, sizeof(title_act_buf), "\xd0\xa4\xd0\xb0\xd0\xba\xd1\x82\x2e\x20\xd0\xbc\xd0\xbe\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82" " %d", 1);
             } else {
                 snprintf(title_act_buf, sizeof(title_act_buf), "Actual Torque %d", 1);
             }
@@ -152,6 +154,8 @@ void ui_label_event_cali(ui_control_t *ctrl, ui_event_t event)
             select_state++;
             if (ui_current_language() == LANG_CHINESE) {
                 snprintf(title_act_buf, sizeof(title_act_buf), "\xe5\xae\x9e\xe9\x99\x85\xe6\x89\xad\xe7\x9f\xa9 %d", select_state);
+            } else if (ui_current_language() == LANG_RUSSIAN) {
+                snprintf(title_act_buf, sizeof(title_act_buf), "\xd0\xa4\xd0\xb0\xd0\xba\xd1\x82\x2e\x20\xd0\xbc\xd0\xbe\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82" " %d", select_state);
             } else {
                 snprintf(title_act_buf, sizeof(title_act_buf), "Actual Torque %d", select_state);
             }
@@ -196,6 +200,8 @@ void ui_point_cali_screen_on_enter(void* param)
 {
     if (ui_current_language() == LANG_CHINESE) {
         ui_label_set_text(&title_act_torque, "\xe5\xae\x9e\xe9\x99\x85\xe6\x89\xad\xe7\x9f\xa9 1");
+    } else if (ui_current_language() == LANG_RUSSIAN) {
+        ui_label_set_text(&title_act_torque, "\xd0\xa4\xd0\xb0\xd0\xba\xd1\x82\x2e\x20\xd0\xbc\xd0\xbe\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82" " 1");
     } else {
         ui_label_set_text(&title_act_torque, "Actual Torque 1");
     }
@@ -232,6 +238,8 @@ void ui_point_cali_screen_init(void)
         "Actual Torque 1", &songti_regular_20_font, ui_label_event);
     if (ui_current_language() == LANG_CHINESE) {
         ui_label_set_text(&title_act_torque, "\xe5\xae\x9e\xe9\x99\x85\xe6\x89\xad\xe7\x9f\xa9 1");
+    } else if (ui_current_language() == LANG_RUSSIAN) {
+        ui_label_set_text(&title_act_torque, "\xd0\xa4\xd0\xb0\xd0\xba\xd1\x82\x2e\x20\xd0\xbc\xd0\xbe\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82" " 1");
     }
             
     ui_label_create(UI_SCREEN_POINT_CALI, &act_torque, 24, 54 + 2, 100, 20, 

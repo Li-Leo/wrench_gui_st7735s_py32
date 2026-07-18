@@ -19,7 +19,7 @@ def generate_ch_img(ch_set, dir, width, height, font_name, font_style):
 
         f.write('style:'+ font_style + '\n')
         f.write('height:'+ f'{height}' + '\n')
-        f.write('average_width:0\n')
+        f.write('average_width:' + f'{width}' + '\n')
         f.write('output:' + str(dir) + '\n')
 
         text = ''.join(ch_set)
@@ -139,6 +139,30 @@ def img_pixels_bytes(img):
 #     return count
 
 
+def trim_glyph_images(path, fallback_width):
+    for bmp_file in path.glob('*.bmp'):
+        with Image.open(bmp_file) as img:
+            src = img.copy()
+
+        width, height = src.size
+        used_columns = []
+        for x in range(width):
+            has_pixel = False
+            for y in range(height):
+                if src.getpixel((x, y)) == 1:
+                    has_pixel = True
+                    break
+            if has_pixel:
+                used_columns.append(x)
+
+        if not used_columns:
+            continue
+
+        left = max(0, used_columns[0] - 1)
+        right = min(width - 1, used_columns[-1] + 1)
+        trimmed = src.crop((left, 0, right + 1, height))
+        trimmed.save(bmp_file)
+
 def generate_font_data_file(path, height, font_name, font_style):
     count = 0
     bmp_list = sorted(path.glob('*.bmp'))
@@ -213,6 +237,8 @@ def handle_font_block_end(char_buffer, font_img_dir, w, h, name, style, out_file
 
     generate_ch_img(char_set, font_img_dir, w, h, name, style)
     time.sleep(1)
+    if w > 0:
+        trim_glyph_images(font_img_dir, w)
 
     count = generate_font_data_file(font_img_dir, h, name, style)
 

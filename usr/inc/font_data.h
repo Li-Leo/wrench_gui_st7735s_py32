@@ -23,10 +23,12 @@ const char* get_char_data(uint32_t code, font_t *font, uint16_t *width, uint16_t
 
 
 extern const char_info_t songti_regular_20_char_set[];
+extern const char_info_t dengxian_regular_20_char_set[];
 extern const char_info_t inconsolata_bold_45_char_set[];
 extern const char_info_t inconsolata_bold_30_char_set[];
 
 extern font_t songti_regular_20_font;
+extern font_t dengxian_regular_20_font;
 extern font_t inconsolata_bold_45_font;
 extern font_t inconsolata_bold_30_font;
 

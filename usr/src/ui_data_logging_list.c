@@ -7,12 +7,12 @@ void ui_list_event(ui_control_t *ctrl, ui_event_t event);
 ui_list_t data_logging_list;
 
 const language_text_t data_logging_list_items[] = {
-    {"View Log File", "\xe6\x9f\xa5\xe7\x9c\x8b\xe6\x97\xa5\xe5\xbf\x97"},
-    {"Choose Log File", "\xe9\x80\x89\xe6\x8b\xa9\xe6\x97\xa5\xe5\xbf\x97"},
-    {"Date/Time", "\xe6\x97\xa5\xe6\x9c\x9f\x2f\xe6\x97\xb6\xe9\x97\xb4"},
-    {"Settings", "\xe8\xae\xbe\xe7\xbd\xae"},
-    {"Prog. Selection", "\xe7\xa8\x8b\xe5\xba\x8f\xe9\x80\x89\xe6\x8b\xa9"},
-    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e"}
+    {"View Log File", "\xe6\x9f\xa5\xe7\x9c\x8b\xe6\x97\xa5\xe5\xbf\x97", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"},
+    {"Choose Log File", "\xe9\x80\x89\xe6\x8b\xa9\xe6\x97\xa5\xe5\xbf\x97", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"},
+    {"Date/Time", "\xe6\x97\xa5\xe6\x9c\x9f\x2f\xe6\x97\xb6\xe9\x97\xb4", "Date/Time"},
+    {"Settings", "\xe8\xae\xbe\xe7\xbd\xae", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8"},
+    {"Prog. Selection", "\xe7\xa8\x8b\xe5\xba\x8f\xe9\x80\x89\xe6\x8b\xa9", "Prog."},
+    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e", "\xd0\x9d\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xb4"}
 };
 
 void ui_list_event_data_logging_list(ui_control_t *ctrl, ui_event_t event)
@@ -51,13 +51,11 @@ void ui_list_event_data_logging_list(ui_control_t *ctrl, ui_event_t event)
             // }
 
             // if (list->font) {
-            //     lcd_draw_text(list->font, list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
+            //     lcd_draw_text(ui_resolve_font(list->font), list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
             // }
             if (list->font) {
-                const char* text = (ui_current_language() == LANG_CHINESE) ? 
-                                  data_logging_list_items[item_index].cn : 
-                                  data_logging_list_items[item_index].en;
-                lcd_draw_text(list->font, text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
+                const char* text = ui_text(&data_logging_list_items[item_index]);
+                lcd_draw_text(ui_resolve_font(list->font), text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
             }
 
         }

@@ -6,6 +6,12 @@ font_t songti_regular_20_font = {
     .height = 20
 };
 
+font_t dengxian_regular_20_font = {
+    .char_info = dengxian_regular_20_char_set,
+    .total_count = 114,
+    .height = 20
+};
+
 font_t inconsolata_bold_45_font = {
     .char_info = inconsolata_bold_45_char_set,
     .total_count = 11,
@@ -68,29 +74,56 @@ const char *get_next_char_code(const char *string, uint32_t *p_code)
 }
 
 
-const char* get_char_data(uint32_t code, font_t *font, uint16_t *width, uint16_t *height)
+static const char_info_t *find_char_info(uint32_t code, font_t *font)
 {
-	int index = -1;
+	if (font == NULL || font->char_info == NULL) {
+		return NULL;
+	}
 
 	for (int i = 0; i < font->total_count; i++) {
 		if (code == font->char_info[i].char_code) {
-			index = i;
+			return &font->char_info[i];
 		}
 	}
 
-	if (index < 0) {
-		return NULL; // Character not found
+	return NULL;
+}
+
+const char* get_char_data(uint32_t code, font_t *font, uint16_t *width, uint16_t *height)
+{
+	const char_info_t *info;
+
+	if (width == NULL || height == NULL) {
+		return NULL;
 	}
 
-	*width = font->char_info[index].width;
-	*height = font->char_info[index].height;
+	*width = (font != NULL && font->height > 0) ? (font->height / 2U) : 0U;
+	*height = (font != NULL) ? font->height : 0U;
 
-	return font->char_info[index].data;
+	info = find_char_info(code, font);
+
+	if (info == NULL && font == &dengxian_regular_20_font) {
+		info = find_char_info(code, &songti_regular_20_font);
+	}
+	if (info == NULL && font == &songti_regular_20_font) {
+		info = find_char_info(code, &dengxian_regular_20_font);
+	}
+
+	if (info == NULL && code != 0x003f) {
+		info = find_char_info(0x003f, font);
+	}
+
+	if (info == NULL) {
+		return NULL;
+	}
+
+	*width = info->width;
+	*height = info->height;
+
+	return info->data;
 }
 
 // static const unsigned char font_2713[] = {//✓
 // 0x00,0x00,0x40,0x80,0x00,0x80,0x40,0x20,0x10,0x08,0x00,0x00,
 // 0xf0,0xf0,0xf0,0xf0,0xf1,0xf0,0xf0,0xf0,0xf0,0xf0,0xf0,0xf0,
 // };
-
-

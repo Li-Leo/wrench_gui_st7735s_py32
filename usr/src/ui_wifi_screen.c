@@ -10,7 +10,7 @@ ui_label_t wifi_status_gateway_title, wifi_status_gateway_value;
 ui_label_t wifi_status_netmask_title, wifi_status_netmask_value;
 char wifi_ip_text[20] = "192.168.001.001";
 char wifi_port_text[8] = "2345";
-char wifi_action_text[12] = "Disconnect";
+char wifi_action_text[24] = "Disconnect";
 char ttm_status_text[4] = "OFF";
 #define WIFI_SSID_MAX_LEN 32
 #define WIFI_AP_TEXT_SIZE (WIFI_SSID_MAX_LEN + 4)
@@ -29,7 +29,7 @@ static uint8_t wifi_last_edit_field = 0;
 static bool wifi_full_redraw = true;
 static multi_timer_t timer_wifi_ap_timeout;
 static multi_timer_t timer_wifi_status_timeout;
-static char wifi_status_ip_text[20] = "";
+static char wifi_status_ip_text[24] = "";
 static char wifi_status_gateway_text[16] = "";
 static char wifi_status_netmask_text[16] = "";
 static bool wifi_status_received = false;
@@ -38,6 +38,7 @@ void dma_uart_tx_timer_callback(multi_timer_t *timer, void *user_data);
 
 static void wifi_mark_full_dirty(void);
 static void wifi_ap_mark_dirty(void);
+static void wifi_update_action_text(void);
 
 static void wifi_ap_timeout_callback(multi_timer_t *timer, void *user_data)
 {
@@ -49,7 +50,7 @@ static void wifi_ap_timeout_callback(multi_timer_t *timer, void *user_data)
     }
 
     if (wifi_ap_count == 0U) {
-        snprintf(wifi_ap_text[0], sizeof(wifi_ap_text[0]), "No access point");
+        snprintf(wifi_ap_text[0], sizeof(wifi_ap_text[0]), "%s", (ui_current_language() == LANG_RUSSIAN) ? "\xd0\x9d\xd0\xb5\xd1\x82\x20\x41\x50" : "No access point");
         wifi_ap_item[0].base.dirty = UI_DIRTY;
     }
 }
@@ -60,7 +61,24 @@ static void ui_wifi_screen_on_enter(void *param)
 
     wifi_full_redraw = true;
     wifi_last_edit_field = wifi_edit_field;
+    wifi_update_action_text();
+    ui_label_set_text(&title, (ui_current_language() == LANG_RUSSIAN) ? "\x49\x50\x20\xd1\x81\xd0\xb5\xd1\x80\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb0\x3a" : "server ip:");
+    ui_label_set_text(&port_title, (ui_current_language() == LANG_RUSSIAN) ? "\xd0\x9f\xd0\xbe\xd1\x80\xd1\x82\x3a" : "server port:");
+    ui_label_set_text(&status_title, (ui_current_language() == LANG_RUSSIAN) ? "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x82\xd1\x83\xd1\x81\x3a" : "status:");
     wifi_mark_full_dirty();
+    title.base.dirty = UI_DIRTY;
+    port_title.base.dirty = UI_DIRTY;
+}
+
+static void wifi_update_action_text(void)
+{
+    if (ui_current_language() == LANG_RUSSIAN) {
+        snprintf(wifi_action_text, sizeof(wifi_action_text), "%s",
+                 wifi_action_connect ? "\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xba\xd0\xbb\x2e" : "\xd0\x9e\xd1\x82\xd0\xba\xd0\xbb\x2e");
+    } else {
+        snprintf(wifi_action_text, sizeof(wifi_action_text), "%s",
+                 wifi_action_connect ? "Connect" : "Disconnect");
+    }
 }
 
 static void wifi_format_text(void)
@@ -71,6 +89,7 @@ static void wifi_format_text(void)
              (unsigned int)wifi_ip_octets[2],
              (unsigned int)wifi_ip_octets[3]);
     snprintf(wifi_port_text, sizeof(wifi_port_text), "%u", (unsigned int)wifi_port_value);
+    wifi_update_action_text();
 }
 
 static void wifi_mark_dirty(void)
@@ -101,8 +120,7 @@ static void wifi_adjust_current_field(int step)
 
     if (wifi_edit_field == 5) {
         wifi_action_connect = !wifi_action_connect;
-        snprintf(wifi_action_text, sizeof(wifi_action_text), "%s",
-                 wifi_action_connect ? "Connect" : "Disconnect");
+        wifi_update_action_text();
         tcp_action.base.dirty = UI_DIRTY;
         return;
     }
@@ -195,7 +213,7 @@ static void wifi_draw_port(ui_control_t *ctrl, uint16_t text_color, uint16_t bg_
 static void wifi_draw_action(ui_control_t *ctrl, uint16_t text_color, uint16_t bg_color)
 {
     lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
-    lcd_draw_text(&songti_regular_20_font, wifi_action_text, ctrl->x, ctrl->y,
+    lcd_draw_text(ui_resolve_font(&songti_regular_20_font), wifi_action_text, ctrl->x, ctrl->y,
                   (wifi_edit_field == 5) ? COLOR_YELLOW : text_color, bg_color);
 }
 
@@ -229,13 +247,13 @@ static uint16_t wifi_text_width(font_t *font, const char *text)
 void ui_label_event_wifi(ui_control_t *ctrl, ui_event_t event)
 {
     ui_label_t *label = (ui_label_t *)ctrl;
-    
+
     if (event == UI_EVENT_DRAW) {
-        uint16_t bg_color = (ui_is_focused_control(ctrl)) ? 
+        uint16_t bg_color = (ui_is_focused_control(ctrl)) ?
                           ctrl->focus_bg_color : ctrl->bg_color;
         uint16_t text_color = (ui_is_focused_control(ctrl)) ?
                             ctrl->focus_text_color : ctrl->text_color;
-        
+
         if (ctrl == &wifi_ip.base) {
             wifi_draw_ip(ctrl, text_color, bg_color);
         } else if (ctrl == &port.base) {
@@ -244,7 +262,7 @@ void ui_label_event_wifi(ui_control_t *ctrl, ui_event_t event)
             wifi_draw_action(ctrl, text_color, bg_color);
         } else if (label->font && label->text) {
             lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
-            lcd_draw_text(label->font, label->text, ctrl->x, ctrl->y, 
+            lcd_draw_text(ui_resolve_font(label->font), label->text, ctrl->x, ctrl->y,
                          text_color, bg_color);
         }
         if (ctrl == &wifi_ip.base || ctrl == &port.base || ctrl == &tcp_action.base) {
@@ -346,17 +364,17 @@ void ui_wifi_screen_init(void)
     wifi_format_text();
     ui_screen_set_events(UI_SCREEN_WIFI, ui_wifi_screen_on_enter, NULL);
 
-    ui_label_create(UI_SCREEN_WIFI, &title, 2, 1, 160, 20, 
+    ui_label_create(UI_SCREEN_WIFI, &title, 2, 1, 160, 20,
                 "server ip:", &songti_regular_20_font, ui_label_event_wifi);
 
-    ui_label_create(UI_SCREEN_WIFI, &wifi_ip, 2, songti_regular_20_font.height + 1, 160, 20, 
+    ui_label_create(UI_SCREEN_WIFI, &wifi_ip, 2, songti_regular_20_font.height + 1, 160, 20,
         wifi_ip_text, &songti_regular_20_font, ui_label_event_wifi);
     ui_set_text_color(&wifi_ip.base, COLOR_BRRED);
     ui_set_focus_color(&wifi_ip.base, COLOR_BRRED);
 
-    ui_label_create(UI_SCREEN_WIFI, &port_title, 2, songti_regular_20_font.height * 2 + 1, 160, 20,     
+    ui_label_create(UI_SCREEN_WIFI, &port_title, 2, songti_regular_20_font.height * 2 + 1, 160, 20,
                 "server port:", &songti_regular_20_font, ui_label_event_wifi);
-    ui_label_create(UI_SCREEN_WIFI, &port, 2, songti_regular_20_font.height * 3 + 1, 160, 20, 
+    ui_label_create(UI_SCREEN_WIFI, &port, 2, songti_regular_20_font.height * 3 + 1, 160, 20,
                 wifi_port_text, &songti_regular_20_font, ui_label_event_wifi);
     ui_set_text_color(&port.base, COLOR_BRRED);
     ui_set_focus_color(&port.base, COLOR_BRRED);
@@ -376,7 +394,7 @@ void ui_wifi_ap_scan_begin(void)
 {
     wifi_ap_count = 0;
     wifi_ap_selected = 0;
-    snprintf(wifi_ap_text[0], sizeof(wifi_ap_text[0]), "Scanning...");
+    snprintf(wifi_ap_text[0], sizeof(wifi_ap_text[0]), "%s", (ui_current_language() == LANG_RUSSIAN) ? "\xd0\xa1\xd0\xba\xd0\xb0\xd0\xbd\x2e\x2e\x2e" : "Scanning...");
     wifi_ap_ssid[0][0] = '\0';
     wifi_ap_text[1][0] = '\0';
     wifi_ap_text[2][0] = '\0';
@@ -450,7 +468,7 @@ static void wifi_status_timeout_callback(multi_timer_t *timer, void *user_data)
         return;
     }
 
-    snprintf(wifi_status_ip_text, sizeof(wifi_status_ip_text), "Not connected...");
+    snprintf(wifi_status_ip_text, sizeof(wifi_status_ip_text), "%s", (ui_current_language() == LANG_RUSSIAN) ? "\xd0\x9d\xd0\xb5\xd1\x82\x20\xd1\x81\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xb8" : "Not connected...");
     wifi_status_gateway_text[0] = '\0';
     wifi_status_netmask_text[0] = '\0';
     wifi_status_mark_dirty();
@@ -460,8 +478,13 @@ static void ui_wifi_status_screen_on_enter(void *param)
 {
     (void)param;
 
+    ui_label_set_text(&wifi_status_page_title, "IP");
+    ui_label_set_text(&wifi_status_ip_title, "ip:");
+    ui_label_set_text(&wifi_status_gateway_title, (ui_current_language() == LANG_RUSSIAN) ? "gateway:" : "gateway:");
+    ui_label_set_text(&wifi_status_netmask_title, (ui_current_language() == LANG_RUSSIAN) ? "netmask:" : "netmask:");
+
     wifi_status_received = false;
-    snprintf(wifi_status_ip_text, sizeof(wifi_status_ip_text), "Querying...");
+    snprintf(wifi_status_ip_text, sizeof(wifi_status_ip_text), "%s", (ui_current_language() == LANG_RUSSIAN) ? "\xd0\x97\xd0\xb0\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\x2e\x2e\x2e" : "Querying...");
     wifi_status_gateway_text[0] = '\0';
     wifi_status_netmask_text[0] = '\0';
     wifi_status_mark_dirty();
@@ -513,14 +536,16 @@ static void ui_label_event_wifi_status(ui_control_t *ctrl, ui_event_t event)
 
         if (ctrl == &wifi_status_ip_value.base &&
             (strcmp(wifi_status_ip_text, "Querying...") == 0 ||
-             strcmp(wifi_status_ip_text, "Not connected...") == 0)) {
+             strcmp(wifi_status_ip_text, "Not connected...") == 0 ||
+             strcmp(wifi_status_ip_text, "\xd0\x97\xd0\xb0\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\x2e\x2e\x2e") == 0 ||
+             strcmp(wifi_status_ip_text, "\xd0\x9d\xd0\xb5\xd1\x82\x20\xd1\x81\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xb8") == 0)) {
             bg_color = COLOR_YELLOW;
             text_color = COLOR_BLACK;
         }
 
         lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
         if (label->font && label->text) {
-            lcd_draw_text(label->font, label->text, ctrl->x, ctrl->y, text_color, bg_color);
+            lcd_draw_text(ui_resolve_font(label->font), label->text, ctrl->x, ctrl->y, text_color, bg_color);
         }
     } else if (event == UI_EVENT_FOCUS) {
         ctrl->dirty = UI_DIRTY;
@@ -556,6 +581,7 @@ void ui_wifi_status_screen_init(void)
 static void ui_wifi_ap_screen_on_enter(void *param)
 {
     (void)param;
+    ui_label_set_text(&wifi_ap_title, "WiFi AP");
     ui_wifi_ap_scan_begin();
 }
 
@@ -574,7 +600,9 @@ static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
 
         if (ctrl == &wifi_ap_item[0].base &&
             (strcmp(wifi_ap_text[0], "Scanning...") == 0 ||
-             strcmp(wifi_ap_text[0], "No access point") == 0)) {
+             strcmp(wifi_ap_text[0], "No access point") == 0 ||
+             strcmp(wifi_ap_text[0], "\xd0\xa1\xd0\xba\xd0\xb0\xd0\xbd\x2e\x2e\x2e") == 0 ||
+             strcmp(wifi_ap_text[0], "\xd0\x9d\xd0\xb5\xd1\x82\x20\x41\x50") == 0)) {
             bg_color = COLOR_YELLOW;
             text_color = COLOR_BLACK;
         }
@@ -589,7 +617,7 @@ static void ui_label_event_wifi_ap(ui_control_t *ctrl, ui_event_t event)
 
         lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
         if (label->font && label->text) {
-            lcd_draw_text(label->font, label->text, ctrl->x, ctrl->y, text_color, bg_color);
+            lcd_draw_text(ui_resolve_font(label->font), label->text, ctrl->x, ctrl->y, text_color, bg_color);
         }
     } else if (event == UI_EVENT_FOCUS) {
         ctrl->dirty = UI_DIRTY;
@@ -642,6 +670,8 @@ static void ui_ttm_screen_on_enter(void *param)
 
     if (ui_current_language() == LANG_CHINESE) {
         ui_label_set_text(&ttm_title, "\xe9\x80\x8f\xe4\xbc\xa0:");
+    } else if (ui_current_language() == LANG_RUSSIAN) {
+        ui_label_set_text(&ttm_title, "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x82\xd1\x83\xd1\x81\x20\x54\x54\x4d\x3a");
     } else {
         ui_label_set_text(&ttm_title, "TTM status:");
     }
@@ -657,7 +687,7 @@ static void ui_label_event_ttm(ui_control_t *ctrl, ui_event_t event)
 
         lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
         if (label->font && label->text) {
-            lcd_draw_text(label->font, label->text, ctrl->x, ctrl->y, text_color, bg_color);
+            lcd_draw_text(ui_resolve_font(label->font), label->text, ctrl->x, ctrl->y, text_color, bg_color);
         }
     } else if (event == UI_EVENT_FOCUS) {
         ctrl->dirty = UI_DIRTY;

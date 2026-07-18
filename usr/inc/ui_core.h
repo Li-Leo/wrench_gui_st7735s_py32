@@ -86,11 +86,14 @@ struct ui_control {
 typedef struct {
     const char* en;
     const char* cn;
+    const char* ru;
 } language_text_t;
 
 typedef enum {
     LANG_CHINESE,
     LANG_ENGLISH,
+    LANG_RUSSIAN,
+    LANG_COUNT
 } ui_language_t;
 
 typedef struct {
@@ -152,6 +155,8 @@ extern ui_screen_t ui_screens[UI_SCREEN_COUNT - UI_SCREEN_START - 1];
 extern ui_screen_id_t current_screen;
 
 ui_language_t ui_current_language(void);
+const char *ui_text(const language_text_t *text);
+font_t *ui_resolve_font(font_t *font);
 ui_screen_id_t ui_get_current_screen(void);
 void ui_set_language(ui_language_t lang);
 void toggle_language(void);

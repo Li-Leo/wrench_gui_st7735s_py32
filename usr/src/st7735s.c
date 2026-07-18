@@ -323,24 +323,27 @@ void lcd_draw_char(const char *char_data, uint16_t x, uint16_t y,
 void lcd_draw_text(font_t *font, const char *str, uint16_t x, uint16_t y, 
                     uint16_t fg_color, uint16_t bg_color) {
     uint16_t x_offset = x;
-    uint16_t width, height;
+    uint16_t width = 0;
+    uint16_t height = 0;
     uint32_t code;
     const char *p = str;
 
-    if (p == NULL || *p == '\0') {
+    if (font == NULL || p == NULL || *p == '\0') {
         return;
     }
 
-    while (*p != '\0' && p != NULL) {
+    while (p != NULL && *p != '\0') {
         p = get_next_char_code(p, &code);
         const char *font_data = get_char_data(code, font, &width, &height); 
         
         if (font_data) {
             lcd_draw_char(font_data, x_offset, y, width, height, fg_color, bg_color);
             x_offset += width;
+        } else {
+            x_offset += font->height / 2U;
         }
         
-        if (x_offset + width > LCD_WIDTH) {
+        if (x_offset >= LCD_WIDTH) {
             break;
         }
     }

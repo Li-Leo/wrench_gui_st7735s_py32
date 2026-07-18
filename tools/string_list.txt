@@ -122,6 +122,23 @@ Nm
 透传
 $$
 
+# Russian UI glyphs use Dengxian to avoid full-width Cyrillic spacing
+;10,20,dengxian,regular
+0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+:.,-/ *??
+WiFi TCP IP AP TTM ON OFF Nm FT.LBS ft/lbs
+Реверс
+Предуст.ДанныеИнфоДиагн.ПарольНазад
+Расшир.НастройкиОтвязкаЖурналБлок.
+УголОгран.БолтыБлок. настр.Датч. мом.
+Точка кал. 12345ЕдиницыЯзыкЗавод. кал.
+НмШаг 100КитайскийАнглийскийРусский
+Факт. моментЗапускКалибр.
+По часовойПротив час.
+IP сервера:Порт:Статус:Подкл.Откл.
+Запрос...Нет связиСкан...Нет APСтатус TTM:
+$$
+
 ;0,45,Inconsolata,bold
 012345678 9
 $$

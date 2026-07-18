@@ -2,12 +2,12 @@
 
 ui_list_t point_cali_list;
 const language_text_t point_cali_list_items[] = {
-    {"PointCalibr. 1", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x31"},
-    {"PointCalibr. 2", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x32"},
-    {"PointCalibr. 3", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x33"},
-    {"PointCalibr. 4", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x34"},
-    {"PointCalibr. 5", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x35"},
-    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e"}
+    {"PointCalibr. 1", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x31", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\x20\xd0\xba\xd0\xb0\xd0\xbb\x2e\x20\x31"},
+    {"PointCalibr. 2", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x32", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\x20\xd0\xba\xd0\xb0\xd0\xbb\x2e\x20\x32"},
+    {"PointCalibr. 3", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x33", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\x20\xd0\xba\xd0\xb0\xd0\xbb\x2e\x20\x33"},
+    {"PointCalibr. 4", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x34", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\x20\xd0\xba\xd0\xb0\xd0\xbb\x2e\x20\x34"},
+    {"PointCalibr. 5", "\xe7\x82\xb9\xe6\xa0\xa1\xe5\x87\x86\x20\x35", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb0\x20\xd0\xba\xd0\xb0\xd0\xbb\x2e\x20\x35"},
+    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e", "\xd0\x9d\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xb4"}
 };
 
 extern uint8_t g_current_point_index;
@@ -44,13 +44,11 @@ void ui_point_cali_list_event(ui_control_t *ctrl, ui_event_t event)
                                ? ctrl->focus_text_color : ctrl->text_color;
 
             // if (list->font) {
-            //     lcd_draw_text(list->font, list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
+            //     lcd_draw_text(ui_resolve_font(list->font), list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
             // }
             if (list->font) {
-                const char* text = (ui_current_language() == LANG_CHINESE) ? 
-                                  point_cali_list_items[item_index].cn : 
-                                  point_cali_list_items[item_index].en;
-                lcd_draw_text(list->font, text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
+                const char* text = ui_text(&point_cali_list_items[item_index]);
+                lcd_draw_text(ui_resolve_font(list->font), text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
             }
         }
     } else if (event == UI_EVENT_CLICK) {
@@ -59,9 +57,7 @@ void ui_point_cali_list_event(ui_control_t *ctrl, ui_event_t event)
             
             if (list->selected_index < 5) {
                 g_current_point_index = list->selected_index;
-                const char* text = (ui_current_language() == LANG_CHINESE) ? 
-                                  point_cali_list_items[list->selected_index].cn : 
-                                  point_cali_list_items[list->selected_index].en;
+                const char* text = ui_text(&point_cali_list_items[list->selected_index]);
                 ui_label_set_text(&title_point_cali, text);
                 ui_switch_screen_with_focus(UI_SCREEN_POINT_CALI, &expect_torque.base);
             } else {

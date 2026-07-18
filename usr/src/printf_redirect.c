@@ -3,7 +3,14 @@
 #include "usart.h"
  
 #pragma import(__use_no_semihosting)   
-#define UART_HANDLE &huart3
+
+#ifndef PRINTF_REDIRECT_ENABLE
+#define PRINTF_REDIRECT_ENABLE 0
+#endif
+
+#ifndef PRINTF_REDIRECT_UART
+#define PRINTF_REDIRECT_UART huart3
+#endif
 
  
 int _ttywrch(int ch)   
@@ -28,10 +35,14 @@ void _sys_exit(int x)
  
 int fputc(int ch, FILE *f)
 {     
-    HAL_UART_Transmit(UART_HANDLE, (uint8_t *)&ch, 1, 0xFFFF);
+#if PRINTF_REDIRECT_ENABLE
+    HAL_UART_Transmit(&PRINTF_REDIRECT_UART, (uint8_t *)&ch, 1, 0xFFFF);
+#else
+    (void)f;
+#endif
     // if (ch == '\n') {
     //     ch = '\r';
-    //     HAL_UART_Transmit(UART_HANDLE, (uint8_t *)&ch, 1, 0xFFFF);
+    //     HAL_UART_Transmit(&PRINTF_REDIRECT_UART, (uint8_t *)&ch, 1, 0xFFFF);
     // }
 
     return ch;

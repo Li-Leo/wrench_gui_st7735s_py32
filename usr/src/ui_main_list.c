@@ -5,12 +5,12 @@
 ui_list_t main_list;
 
 language_text_t main_list_items[] = {
-    {"Preset", "\xe9\xa2\x84\xe8\xae\xbe"},
-    {"Statistics", "\xe7\xbb\x9f\xe8\xae\xa1"},
-    {"Information", "\xe4\xbf\xa1\xe6\x81\xaf"},
-    {"Diagnosis", "\xe8\xaf\x8a\xe6\x96\xad"},
-    {"Password", "\xe5\xaf\x86\xe7\xa0\x81"},
-    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e"}
+    {"Preset", "\xe9\xa2\x84\xe8\xae\xbe", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd1\x83\xd1\x81\xd1\x82\x2e"},
+    {"Statistics", "\xe7\xbb\x9f\xe8\xae\xa1", "\xd0\x94\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8b\xd0\xb5"},
+    {"Information", "\xe4\xbf\xa1\xe6\x81\xaf", "\xd0\x98\xd0\xbd\xd1\x84\xd0\xbe"},
+    {"Diagnosis", "\xe8\xaf\x8a\xe6\x96\xad", "\xd0\x94\xd0\xb8\xd0\xb0\xd0\xb3\xd0\xbd\x2e"},
+    {"Password", "\xe5\xaf\x86\xe7\xa0\x81", "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c"},
+    {"Back", "\xe8\xbf\x94\xe5\x9b\x9e", "\xd0\x9d\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xb4"}
 };
 
 void ui_main_list_event(ui_control_t *ctrl, ui_event_t event)
@@ -49,13 +49,11 @@ void ui_main_list_event(ui_control_t *ctrl, ui_event_t event)
             // }
 
             // if (list->font) {
-            //     lcd_draw_text(list->font, list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
+            //     lcd_draw_text(ui_resolve_font(list->font), list->items[item_index], ctrl->x + 4, y_offset, txt_color, item_bg_color);
             // }
             if (list->font) {
-                const char* text = (ui_current_language() == LANG_CHINESE) ? 
-                                  main_list_items[item_index].cn : 
-                                  main_list_items[item_index].en;
-                lcd_draw_text(list->font, text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
+                const char* text = ui_text(&main_list_items[item_index]);
+                lcd_draw_text(ui_resolve_font(list->font), text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
             }
         }
     } else if (event == UI_EVENT_CLICK) {

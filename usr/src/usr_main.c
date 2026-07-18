@@ -98,6 +98,9 @@ void load_or_init_usr_config(void)
     if (status != wl_ok || read_size != sizeof(usr_config_param_t)) {
         usr_config = default_usr_config;
     }
+    if (usr_config.language >= LANG_COUNT) {
+        usr_config.language = LANG_CHINESE;
+    }
     ui_set_language(usr_config.language);
 }
 void load_or_init_usr_point_cali(void)

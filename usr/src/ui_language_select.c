@@ -4,9 +4,10 @@
 ui_list_t language_select_list;
 
 static language_text_t language_list_items[] = {
-    {"\xe4\xb8\xad\xe6\x96\x87", "\xe4\xb8\xad\xe6\x96\x87"},
-    {"English", "English"},
-    // {"Back",    "\xe8\xbf\x94\xe5\x9b\x9e"}
+    {"\xe4\xb8\xad\xe6\x96\x87", "\xe4\xb8\xad\xe6\x96\x87", "\xd0\x9a\xd0\xb8\xd1\x82\xd0\xb0\xd0\xb9\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9"},
+    {"English", "English", "\xd0\x90\xd0\xbd\xd0\xb3\xd0\xbb\xd0\xb8\xd0\xb9\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9"},
+    {"\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9", "\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9", "\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9"},
+    // {"Back",    "\xe8\xbf\x94\xe5\x9b\x9e", "\xd0\x9d\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xb4"}
 };
 
 void ui_list_event_language_select(ui_control_t *ctrl, ui_event_t event)
@@ -39,18 +40,16 @@ void ui_list_event_language_select(ui_control_t *ctrl, ui_event_t event)
                                 ? ctrl->focus_text_color : ctrl->text_color;
 
             if (list->font) {
-                const char* text = (ui_current_language() == LANG_CHINESE) ? 
-                                  language_list_items[item_index].cn : 
-                                  language_list_items[item_index].en;
+                const char* text = language_list_items[item_index].en;
 
-                lcd_draw_text(list->font, text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
+                lcd_draw_text(ui_resolve_font(list->font), text, ctrl->x + 4, y_offset, txt_color, item_bg_color);
             }
         }
     } else if (event == UI_EVENT_CLICK) {
         if (list->selected_index < list->item_count) {
             // const char *selected_item = list->items[list->selected_index];
 
-            if (list->selected_index < 2) {
+            if (list->selected_index < 3) {
                 switch (list->selected_index) {
                     case 0:
                         usr_config.language = LANG_CHINESE;
@@ -59,6 +58,10 @@ void ui_list_event_language_select(ui_control_t *ctrl, ui_event_t event)
                         case 1:
                         usr_config.language = LANG_ENGLISH;
                         ui_set_language(LANG_ENGLISH);
+                        break;
+                    case 2:
+                        usr_config.language = LANG_RUSSIAN;
+                        ui_set_language(LANG_RUSSIAN);
                         break;
                     }
                     ui_switch_screen(UI_SCREEN_SETTING_LIST);
@@ -94,6 +97,8 @@ void ui_language_select_list_init(void)
 
     if (usr_config.language == LANG_CHINESE) {
         language_select_list.selected_index = 0;
+    } else if (usr_config.language == LANG_RUSSIAN) {
+        language_select_list.selected_index = 2;
     } else {
         language_select_list.selected_index = 1;
     }

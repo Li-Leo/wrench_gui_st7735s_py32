@@ -38,17 +38,18 @@ void ui_pwd_event(ui_control_t *ctrl, ui_event_t event)
     else if (event == UI_EVENT_DRAW) {
         ui_label_t *label = (ui_label_t *)ctrl;
         char display_char[2] = {0};
-        
+
         if (current_index == current_digit) {
             display_char[0] = '0' + password_digits[current_index];
-            lcd_draw_text(label->font, display_char, ctrl->x, ctrl->y, 
-                         COLOR_BLACK, COLOR_YELLOW);
+            lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, COLOR_YELLOW);
+            lcd_draw_text(label->font, display_char, ctrl->x, ctrl->y,
+                          COLOR_BLACK, COLOR_YELLOW);
         } else {
             display_char[0] = '*';
-            lcd_draw_text(label->font, display_char, ctrl->x, ctrl->y, 
-                    COLOR_WHITE, COLOR_BLACK);
+            lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, COLOR_BLACK);
+            lcd_draw_text(label->font, display_char, ctrl->x, ctrl->y,
+                          COLOR_WHITE, COLOR_BLACK);
         }
-        // lcd_fill_rect(ctrl->x, ctrl->y, ctrl->width, ctrl->height, bg_color);
     }
     else if (event == UI_EVENT_CLICK) {
         if (current_digit == 0) {
@@ -74,9 +75,11 @@ void ui_pwd_event(ui_control_t *ctrl, ui_event_t event)
                     if (memcmp(password_digits, correct_password, 6) == 0) {
                             main_list_items[4].en =  "Extended";
                             main_list_items[4].cn =  "\xe6\x89\xa9\xe5\xb1\x95";
+                            main_list_items[4].ru =  "\xd0\xa0\xd0\xb0\xd1\x81\xd1\x88\xd0\xb8\xd1\x80\x2e";
                     } else {
                         main_list_items[4].en =  "Password";
                         main_list_items[4].cn =  "\xe5\xaf\x86\xe7\xa0\x81";
+                        main_list_items[4].ru =  "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c";
                     }
                     ui_switch_screen(UI_SCREEN_MAIN_LIST);
                 } else if (screen_id == UI_SCREEN_WIFI_AP) {
@@ -140,9 +143,15 @@ void password_screen_enter(void* param)
     ui_set_focus_control(&pwd_labels[0].base);
 
     if (screen_id == UI_SCREEN_WIFI_AP) {
-        ui_label_set_text(&password_title, "AP Password:");
+        if (ui_current_language() == LANG_RUSSIAN) {
+            ui_label_set_text(&password_title, "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c\x20\x41\x50\x3a");
+        } else {
+            ui_label_set_text(&password_title, "AP Password:");
+        }
     } else if (ui_current_language() == LANG_CHINESE) {
         ui_label_set_text(&password_title, "\xe5\xaf\x86\xe7\xa0\x81:");
+    } else if (ui_current_language() == LANG_RUSSIAN) {
+        ui_label_set_text(&password_title, "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8c\x3a");
     } else {
         ui_label_set_text(&password_title, "Password:");
     }
