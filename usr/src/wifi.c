@@ -231,7 +231,7 @@ const uint8_t *wifi_init_list[] = {
     // (uint8_t *)"AT+CWSAP=abc,12345678\r\n",  //ssid,password, default:WF24,12345678
     (uint8_t *)"AT+CWMODE=0\r\n",
     (uint8_t *)"AT+CIPMODE=1\r\n",
-    (uint8_t *)"AT+CWJAP=" WIFI_DEFAULT_AP_SSID "," WIFI_DEFAULT_AP_PASSWORD "\r\n",
+    // (uint8_t *)"AT+CWJAP=" WIFI_DEFAULT_AP_SSID "," WIFI_DEFAULT_AP_PASSWORD "\r\n",
     // (uint8_t *)"AT+CIPSTART=TCP,192.168.1.41,2345\r\n",
     // (uint8_t *)"AT+CIPSEND\r\n",
 };
